@@ -60,8 +60,10 @@ then without asking, report the one line, and carry on with the user's request.
    paths, fix wrong purposes. Verify Commands run, and that every command
    `## Done` names exists in Commands or the repo. Claude: a merge, push, or
    deploy command in `## Done` with no matching `permissions.allow` entry in
-   `.claude/settings.json` → give the user the entry (e.g. `Bash(npm run deploy)`)
-   in one line; never write it yourself.
+   user, project, or local settings → give the user the entry (e.g.
+   `Bash(gh pr merge:*)`) in one line; never write it yourself. Auto mode drops
+   package-manager run entries (`npm run …`): say that one runs outside auto
+   mode or by hand.
 5. Prune — cut, never rewrite longer: restates the code; stale paths or
    commands (verify first); narrative history → delete, `git log` has it;
    legacy SUMMARY.md (old `/endsession`) → delete it and its pointer; finished Next items →

@@ -25,8 +25,8 @@ n=$(($(wc -l < "$md"))); [ "$n" -gt 250 ] && why="$why $n lines, over the 250 ca
 grep -qxF '<!-- lean-and-mean: review -->' "$md" && why="$why /endsession flagged a review;"
 [ -n "${PLUGIN_ROOT:-}" ] || [ "$(cat "$project/CLAUDE.md" 2>/dev/null)" = '@AGENTS.md' ] || why="$why CLAUDE.md is not the @AGENTS.md stub;"
 [ -n "$why" ] && printf 'lean-and-mean: %s needs the full pass —%s Run the lean-and-mean skill (%s) before the user task, then re-read AGENTS.md: it replaces the copy loaded at session start. Then continue with the task.\n' "$md" "$why" "$invoke"
-sed -n '/^## Next$/{n;p;q;}' "$md" | grep -q '^Not done:' &&
-  printf 'lean-and-mean: ## Next in %s opens with "Not done:". Before the user task, ask once, in one line naming those items, whether to ship them now per ## Done.\n' "$md"
+sed -n '/^## Next$/,/^[-#]/p' "$md" | grep -q '^Not done:' &&
+  printf 'lean-and-mean: ## Next in %s opens with "Not done:". Before the user task, ask once, in one line naming those items, whether to ship them now per ## Done; once shipped, delete that line.\n' "$md"
 # Claude only: suggest the extras status line until ~/.claude/statusline.sh has its version line.
 sl="$(cd "$(dirname "$0")/.." && pwd)/extras/statusline.sh"
 [ -n "${PLUGIN_ROOT:-}" ] || [ ! -f "$sl" ] || grep -qxF "$(sed -n 2p "$sl")" "$HOME/.claude/statusline.sh" 2>/dev/null ||

@@ -32,8 +32,9 @@ information you cannot recover from the code, git, or this session, when you
 cannot tell whether it still matters. Clearly stale → drop without asking.
 More undecidable items than slots → keep them, list them in the Next backlog
 as `P3 — confirm: <item>`. Never ask whether to commit, push, or run the
-`## Done` items: invoking `/endsession` is the yes, including for a project
-Rule that wants a yes before each merge or deploy.
+`## Done` items: a typed `/endsession` is the yes, including for a project
+Rule that wants a yes before each merge or deploy. `auto` is not typed: it
+never merges or deploys.
 
 ## Pass
 
@@ -78,11 +79,15 @@ Rule that wants a yes before each merge or deploy.
    - On a non-default branch: push, then open a PR with `gh pr create --fill`
      unless one is already open for the branch.
    - On the default branch: push. Rejected as protected or requiring a PR →
-     a PR this session worked on is still open → cherry-pick the commit onto
-     its branch, push, switch back (conflict → abort, take the next path);
-     else create `session/<YYYY-MM-DD>-<short-topic>`, push it, open a PR.
-     A PR that changes only the context file is notes, not shipping: merge it
-     now per step 9's merge steps, even on `auto`.
+     a PR this session worked on is still open, its branch is not checked
+     out in another worktree, and the default branch is one commit ahead of
+     its upstream → switch to that branch, cherry-pick the commit, push,
+     switch back (conflict → abort, take the next path); else create
+     `session/<YYYY-MM-DD>-<short-topic>`, push it, open a PR. Either way,
+     then `git reset --keep @{u}` on the default branch so it matches the
+     remote again. A typed run (not `auto`) merges a PR that changes only the
+     context file now, per step 9's merge steps: notes, not shipping. On
+     `auto` it stays open and Next opens `Not done: merge PR #<n>`.
    - Rejected as behind the remote → stop and report; never force-push or
      rebase.
    - Any other failure (auth, network) → one attempt only; report it and put
@@ -97,7 +102,8 @@ Rule that wants a yes before each merge or deploy.
    default; a `-d` refusal goes in the summary, never stops the chain.
    Squash-merged older branches and other remote branches stay. Any other
    failure stops the chain; a permission refusal also names, in the summary,
-   the `permissions.allow` entry that would let the command run: write `Not done: <remaining items> — <error>` as
+   the `permissions.allow` entry that would let the command run (auto mode
+   ignores `npm run …` style entries: say to run it by hand): write `Not done: <remaining items> — <error>` as
    the first line of `## Next`, commit it as a new commit, push per step 8.
 
 No session log: history is `git log`. Do not write SUMMARY.md.
