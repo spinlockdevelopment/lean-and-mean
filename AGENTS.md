@@ -38,7 +38,7 @@ block into a project's AGENTS.md (Claude loads it via a `@AGENTS.md` stub
 CLAUDE.md) so it runs natively; `/endsession` promotes session mistakes
 into Rules, rewrites Next, commits, pushes (PR if needed), then hard-stops. Full
 AGENTS.md review runs at next session start when the hook says it is due.
-v5.20.0, packaged for Codex with a portable manifest and repo marketplace.
+v5.21.0, packaged for Codex with a portable manifest and repo marketplace.
 - POSIX sh (one hook), Markdown skills, JSON manifests, one TSX function-hooks module (Claude only). Python stdlib tests for the hook; `claude plugin test` for the module.
 - Version bump in the portable manifest and three legacy manifests together. Breaking behavior → major.
 - Hook stays POSIX sh, under 35 lines, zero output in the common case.
@@ -58,7 +58,7 @@ git -c credential.helper= -c credential.helper='!gh auth git-credential' push
 SessionStart hook prints the block when AGENTS.md lacks it, or asks for the
 full pass when the block is stale, AGENTS.md is over 250 lines,
 `/endsession` left the review flag, or (Claude) CLAUDE.md
-is not the `@AGENTS.md` stub. Claude only: it suggests installing the extras
+is not the `@AGENTS.md` stub, and offers to ship when `## Next` opens with `Not done:`. Claude only: it suggests installing the extras
 status line (`/lean-and-mean:statusline`) when `~/.claude/statusline.sh` lacks the current breadcrumb. Skills are
 prose the model follows. The Session Status Mod (code name: session band) is the only code that runs per turn.
 
@@ -70,7 +70,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 | `skills/statusline/SKILL.md` | `/lean-and-mean:statusline`: copies `extras/statusline.sh` and sets `statusLine`; user-invoked only |
 | `skills/endsession/agents/openai.yaml` | Codex metadata for `$endsession` |
 | `skills/typesafe-ai/` | Copy of TypeSafe AI's skill (MIT, their credit), Jev routed via OpenRouter; disabled (`disable-model-invocation: true`); an extra, documented only in `docs/extras.html`; resync from `vendor/typesafe-ai-skills` submodule |
-| `hooks/session-start.sh` | Only hook; silent unless block missing, full pass due, or status line not current (Claude only) |
+| `hooks/session-start.sh` | Only hook; silent unless block missing, full pass due, Next opens `Not done:` (ship offer), or status line not current (Claude only) |
 | `hooks/register.tsx`, `hooks/cache.ts`, `hooks/plan.ts`, `hooks/next.ts`, `types/index.d.ts` | Session Status Mod, code name session band (Claude only): `Cache Idle [***---] 21m` bar counting idle minutes up to 60 then `cold` (green <30m, yellow <45m, orange <50m, red; blue centered `BUSY` while a main-loop turn runs) and End session button above the prompt, in a `session` pane on desktop (opened at start or desktop attach; project folder, branch and worktree, Context and 5h/weekly limit SVG bars from `session.measure`, Context bar solid for growth since the last prompt, Weekly bar solid for growth today (day baseline in `$.store`) with a `resets in` caption, SVG Cache Idle bar, task list mirrored from `mcp__ccd_turn__update_plan`/`wrap_up`, Next sessions parsed from AGENTS.md `## Next` at each turn end); cacheAt kept per session in `$.store` so restarts keep the timer; auto `/endsession auto` (never ships) at 5m cache left; cold-cache question on the next prompt (Rehydrate / Clear first); `userConfig.sessionBand` toggles it |
 | `extras/statusline.sh` | Optional bash+jq status line, installed by `/lean-and-mean:statusline` (plugins can't set `statusLine`); 5h and 7d limits, each when reported; no cache timer, the band has it |
 | `tests/cache.test.ts`, `tests/band-module.test.tsx` | Cache Idle color, bar, two-tone bar, weekly day baseline, reset caption, plan mirror, Next parser and auto-end threshold tests; module tests for band vs desktop pane, pane header and usage meters, mocked-clock auto-end and Cache Idle timer, cold-cache question, and the `sessionBand: false` toggle (`claude plugin test .`) |
@@ -114,7 +114,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 ## Next
 6.0.0 is reserved for the next feature set (user, 2026-10-30); stay on 5.x minors until then.
 5.18.1 (two-tone Context/Weekly bars, weekly reset caption; on top of 5.17.0 pane header, meters, Next sessions, BUSY bar) is installed (checked 2026-11-10): restart the app, then check the desktop Session pane: project name (heading size), `⎇ branch` (mono, plus worktree when in one), Context and 5h/Weekly limit bars (absent if `session.measure` brings no `rateLimits` on desktop), Context bar solid for growth since the last prompt with `+N%`, Weekly solid for today's growth and a dim `resets in …` caption (absent if `rateLimits` carry no `resetsAt`), Cache Idle bar counting up from 0m and blue `BUSY` while a reply runs, task list, Next sessions (brief, with P1–P3), primary `⏻ End Session` button. If it still says "waiting for a reply" after a reply finished, `turn.complete` on desktop carries neither usage nor `reason: 'answer'`: debug that first. In the terminal status line (v3 installed 2026-10-31), confirm `5h` and `7d` both show where the plan has both, `7d` alone on Ultra (assumes `rate_limits.seven_day` mirrors `five_hour`). Check the `Cache Idle` block bar in the terminal band. Trial-run the real `@agent-lean-and-mean:explainer` once (delete `~/.claude/agent-memory/explainer/` after). Check `md.html` renders all four skill tabs. Still unverified from 5.7.0: band countdown colors, auto-end at 55m, cold-cache question, `/config` toggle.
-- P1 — user to pick which session-management fixes to build (scan 2026-12-01, see Notes): (1) `auto` close commits notes to the open feature PR's branch, no notes-only PR, and the hook asks "Ship PR #N now?" when Next starts `Not done:`; (3) endsession: invoking it is the yes for `## Done` merges; (4) flag review only for structural changes, the pass commits its own edit; (5) endsession merges Rules over 15 at step 2. Per project: allow rules for `## Done` commands (pacman `npm run deploy`, crousevfd merge/promote); crousevfd per-merge-yes Rule conflicts with its Done.
+- P1 — 5.21.0 session-management fixes (scan 2026-12-01): after `claude plugin update`, check in a protected-main project (crousevfd, RadioCalls-Platform) that an `auto` close puts notes on the open PR's branch or merges the notes-only PR, and that the next start asks to ship a `Not done:` Next. Per project, user adds the allow entries: pacman `Bash(npm run deploy)`; crousevfd its merge and `git push origin main:staging`. crousevfd's per-merge-yes Rule now yields to `/endsession`; drop it there if the user agrees.
 - P1 — user to choose Codex session info: a `$session` status skill (text, works today) or an MCP `openai/ui` thread side panel (project, branch, Next, End Session; no bars; test that Codex shows it first).
 - P2 — pane header shows the full Windows path (`C:\…\fusion`): `base()` in `hooks/register.tsx` splits only on `/`; split on `/` and `\`.
 - P2 — decide on `/lean-and-mean debt`: keep or drop (see `.pages/lean-debt.html`; the `// lean:` marker rule stays either way).

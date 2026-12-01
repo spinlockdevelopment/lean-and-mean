@@ -58,7 +58,10 @@ then without asking, report the one line, and carry on with the user's request.
    `## Conventions` becomes the last part of Project & Stack.
 4. Verify Architecture & Layout against the tree: add modules, drop dead
    paths, fix wrong purposes. Verify Commands run, and that every command
-   `## Done` names exists in Commands or the repo.
+   `## Done` names exists in Commands or the repo. Claude: a merge, push, or
+   deploy command in `## Done` with no matching `permissions.allow` entry in
+   `.claude/settings.json` → give the user the entry (e.g. `Bash(npm run deploy)`)
+   in one line; never write it yourself.
 5. Prune — cut, never rewrite longer: restates the code; stale paths or
    commands (verify first); narrative history → delete, `git log` has it;
    legacy SUMMARY.md (old `/endsession`) → delete it and its pointer; finished Next items →
@@ -68,8 +71,10 @@ then without asking, report the one line, and carry on with the user's request.
    (H1 + one-line purpose at top), leave a pointer in Notes & Pointers.
    Operating Mode, Commands, Done, Rules, Next never move.
 8. Remove the `<!-- lean-and-mean: review -->` flag if present.
-9. Report one line: `<n> → <m> lines. cut: <X>. moved: <Y>. rules +<k>.`
-10. Mid-session, re-read `AGENTS.md` after the pass: the new file replaces
+9. Git repo and the pass changed files → commit only those files, message
+   `Review AGENTS.md (lean-and-mean pass)`; never push here.
+10. Report one line: `<n> → <m> lines. cut: <X>. moved: <Y>. rules +<k>.`
+11. Mid-session, re-read `AGENTS.md` after the pass: the new file replaces
     the copy the host loaded at session start. Follow only the new one.
 
 ## Structure

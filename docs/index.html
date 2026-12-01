@@ -87,6 +87,7 @@
 <ul>
   <li><b>No block in <code>AGENTS.md</code>.</b> It loads the block for this session and suggests the create pass.</li>
   <li><b>The file needs a tidy.</b> The block is older than the plugin, the file is over 250 lines, <code>/endsession</code> flagged a review, or <code>CLAUDE.md</code> is not the <code>@AGENTS.md</code> stub. The assistant runs the full pass first, reloads the new file in place of the copy loaded at start, then does your task.</li>
+  <li><b>Last session left work unshipped.</b> <code>## Next</code> opens with <code>Not done:</code>, so the assistant first asks whether to ship it.</li>
 </ul>
 <p>The tidy runs at session start because the context is small then, so it is cheap. <a href="guide.html#hook">Every hook condition</a>.</p>
 

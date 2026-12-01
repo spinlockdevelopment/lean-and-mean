@@ -57,6 +57,8 @@ class SessionStart(unittest.TestCase):
             (self.block.replace('Lean and mean.', 'Old mode.') + '\n## Rules\n', 'out of date'),
             (self.block + '\n## Rules\n' + 'line\n' * 251, 'over the 250 cap'),
             (self.block + '\n## Rules\n<!-- lean-and-mean: review -->\n', 'flagged a review'),
+            (self.block + '\n## Next\nNot done: merge PR #7 — auto close\n- P1 — x\n', 'opens with "Not done:"'),
+            (self.block + '\n## Next\nShip the pane.\n- P1 — Not done: later\n', ''),
         ]
         for host in ('claude', 'codex'):
             for content, expected in cases:

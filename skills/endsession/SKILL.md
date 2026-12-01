@@ -31,8 +31,9 @@ written: dropping or merging a Rule or a P1 Next item that would destroy
 information you cannot recover from the code, git, or this session, when you
 cannot tell whether it still matters. Clearly stale → drop without asking.
 More undecidable items than slots → keep them, list them in the Next backlog
-as `P3 — confirm: <item>`. Never ask whether to commit or push: invoking
-`/endsession` is the yes.
+as `P3 — confirm: <item>`. Never ask whether to commit, push, or run the
+`## Done` items: invoking `/endsession` is the yes, including for a project
+Rule that wants a yes before each merge or deploy.
 
 ## Pass
 
@@ -41,8 +42,8 @@ as `P3 — confirm: <item>`. Never ask whether to commit or push: invoking
 2. **Rules** — scan this session for corrections the user made, approaches
    that failed, commands that didn't exist, wrong assumptions. Each becomes one
    line under `## Rules`: `- <imperative>. <why — the cost>. <YYYY-MM-DD>`.
-   Same area as an existing rule → tighten it. Over 15 → merge the two weakest.
-   Nothing learned → add nothing.
+   Same area as an existing rule → tighten it. Nothing learned → add nothing.
+   Then count the Rules: over 15 → merge the weakest pairs until 15 remain.
 3. **Auto memory** — Claude Code only. Built-in memory files for this project
    (`~/.claude/projects/<project>/memory/`) of type `feedback` or `project`
    → promote each into a Rule or Next line, then delete the file and its
@@ -56,11 +57,14 @@ as `P3 — confirm: <item>`. Never ask whether to commit or push: invoking
    question; `$ARGUMENTS` is not `auto`. Ambiguous → not complete.
 5. **Next** — rewrite the top of `## Next` to the real next action. Not
    complete and `## Done` lists more than the push → first line
-   `Not done: <remaining Done items> — <why>`. In the backlog below it, delete
+   `Not done: <remaining Done items, with PR numbers> — <why>`; the next
+   session start offers to ship them. In the backlog below it, delete
    finished items, add newly required ones, keep it sorted P1 → P3. A leftover
    `## Todo` section → merge its items into that backlog.
-6. **Review flag** — this session changed something the context file describes
-   outside Rules/Next (layout, commands, stack, conventions) → add
+6. **Layout and review flag** — this session added, moved, or removed a file,
+   module, or command the context file lists → fix that Architecture row or
+   Commands line now, one line each. Flag only what one-line fixes cannot
+   cover (stack or convention change, layout rework): add
    `<!-- lean-and-mean: review -->` as the last line of the context file, once
    (skip if already there). The next session start runs the full pass and
    removes it. Do not do that pass now.
@@ -74,7 +78,11 @@ as `P3 — confirm: <item>`. Never ask whether to commit or push: invoking
    - On a non-default branch: push, then open a PR with `gh pr create --fill`
      unless one is already open for the branch.
    - On the default branch: push. Rejected as protected or requiring a PR →
-     create `session/<YYYY-MM-DD>-<short-topic>`, push it, open a PR.
+     a PR this session worked on is still open → cherry-pick the commit onto
+     its branch, push, switch back (conflict → abort, take the next path);
+     else create `session/<YYYY-MM-DD>-<short-topic>`, push it, open a PR.
+     A PR that changes only the context file is notes, not shipping: merge it
+     now per step 9's merge steps, even on `auto`.
    - Rejected as behind the remote → stop and report; never force-push or
      rebase.
    - Any other failure (auth, network) → one attempt only; report it and put
@@ -88,7 +96,8 @@ as `P3 — confirm: <item>`. Never ask whether to commit or push: invoking
    (never `-D`) every local branch `git branch --merged` lists, except the
    default; a `-d` refusal goes in the summary, never stops the chain.
    Squash-merged older branches and other remote branches stay. Any other
-   failure stops the chain: write `Not done: <remaining items> — <error>` as
+   failure stops the chain; a permission refusal also names, in the summary,
+   the `permissions.allow` entry that would let the command run: write `Not done: <remaining items> — <error>` as
    the first line of `## Next`, commit it as a new commit, push per step 8.
 
 No session log: history is `git log`. Do not write SUMMARY.md.

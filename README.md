@@ -75,7 +75,8 @@ Extras (`/lean-and-mean:statusline`, `/lean-and-mean:typesafe-ai`): [extras](htt
 Claude Code loads `AGENTS.md` through a one-line `CLAUDE.md` stub
 (`@AGENTS.md`); Codex loads it directly. Once the `## Operating Mode` block is
 in it, the mode is on. One SessionStart hook stays silent unless the block is
-missing or a review is due. [Hook details](https://spinlockdevelopment.github.io/lean-and-mean/guide.html#hook).
+missing, a review is due, or the last session left work
+unshipped. [Hook details](https://spinlockdevelopment.github.io/lean-and-mean/guide.html#hook).
 
 Off: disable the plugin **and** delete the Operating Mode block. Disabling
 alone leaves the rules active.

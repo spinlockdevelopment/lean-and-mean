@@ -1,8 +1,6 @@
 #!/bin/sh
-# lean-and-mean — SessionStart hook. Silent in the common case. Block missing
-# from AGENTS.md: print it plus a nudge. Block stale, over the 250-line cap,
-# review flag set by /endsession, or (Claude) CLAUDE.md not the `@AGENTS.md`
-# stub: tell the model to run the full pass on this fresh context.
+# lean-and-mean SessionStart hook, silent in the common case. Block missing: print it. Stale, over 250
+# lines, review flag, or (Claude) CLAUDE.md not the stub: ask for the full pass. Next `Not done:`: offer to ship.
 # Codex sets PLUGIN_ROOT and runs hooks in the session working directory.
 if [ -n "${PLUGIN_ROOT:-}" ]; then
   project=$(git rev-parse --show-toplevel 2>/dev/null) || project=$PWD
@@ -27,6 +25,8 @@ n=$(($(wc -l < "$md"))); [ "$n" -gt 250 ] && why="$why $n lines, over the 250 ca
 grep -qxF '<!-- lean-and-mean: review -->' "$md" && why="$why /endsession flagged a review;"
 [ -n "${PLUGIN_ROOT:-}" ] || [ "$(cat "$project/CLAUDE.md" 2>/dev/null)" = '@AGENTS.md' ] || why="$why CLAUDE.md is not the @AGENTS.md stub;"
 [ -n "$why" ] && printf 'lean-and-mean: %s needs the full pass —%s Run the lean-and-mean skill (%s) before the user task, then re-read AGENTS.md: it replaces the copy loaded at session start. Then continue with the task.\n' "$md" "$why" "$invoke"
+sed -n '/^## Next$/{n;p;q;}' "$md" | grep -q '^Not done:' &&
+  printf 'lean-and-mean: ## Next in %s opens with "Not done:". Before the user task, ask once, in one line naming those items, whether to ship them now per ## Done.\n' "$md"
 # Claude only: suggest the extras status line until ~/.claude/statusline.sh has its version line.
 sl="$(cd "$(dirname "$0")/.." && pwd)/extras/statusline.sh"
 [ -n "${PLUGIN_ROOT:-}" ] || [ ! -f "$sl" ] || grep -qxF "$(sed -n 2p "$sl")" "$HOME/.claude/statusline.sh" 2>/dev/null ||
