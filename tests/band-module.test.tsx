@@ -296,13 +296,14 @@ test('desktop pane: project, branch and worktree, then Context and limit meters'
   const pane = await $.ui.mount({ plugin: 'lean-and-mean', surface: 'desktop', ...PANE })
   expect(await pane.find({ type: 'Text', text: 'proj' })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: '⎇ feat/x  ·  worktree feature' })).toBeDefined()
-  expect((await pane.find({ type: 'Text', text: '42%' }))?.props.color).toBe('green')
+  // Context is measured against 400k: 42% of a 200k window shows 21%.
+  expect((await pane.find({ type: 'Text', text: '21%' }))?.props.color).toBe('green')
   expect((await pane.find({ type: 'Text', text: '80%' }))?.props.color).toBe('#ff8700')
   expect(await pane.find({ type: 'Text', text: 'Weekly limit' })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: '13%' })).toBeDefined()
   // A measure after a turn moves the meters.
-  await $.session.measure({ context: { window: 200_000, percent: 95 }, rateLimits: [], changed: ['context'] } as never)
-  expect((await pane.find({ type: 'Text', text: '95%' }))?.props.color).toBe('red')
+  await $.session.measure({ context: { window: 1_000_000, percent: 38 }, rateLimits: [], changed: ['context'] } as never)
+  expect((await pane.find({ type: 'Text', text: '95%' }))?.props.color).toBe('red') // 38% of 1M = 380k
   expect(await pane.find({ type: 'Text', text: '5h limit' })).toBeUndefined()
   expect((await pane.find({ key: 'end' }))?.props.variant).toBe('primary')
   await pane.unmount()
@@ -317,9 +318,9 @@ test('desktop pane: Context and Weekly bars split into baseline and growth, week
   await warm($, 'desktop')
   // Day baseline taken at the first reading: 12.5%, stored for later sessions.
   expect(w.store.get('weekBase')).toEqual({ day: '2026-11-4', percent: 12.5 })
-  await $.session.measure({ context: { window: 200_000, percent: 50 }, rateLimits: week(20), changed: ['context', 'rateLimits'] } as never)
+  await $.session.measure({ context: { window: 400_000, percent: 50 }, rateLimits: week(20), changed: ['context', 'rateLimits'] } as never)
   await $.prompt.submit({ text: 'next', wait: false, origin: { kind: 'composer' } })
-  await $.session.measure({ context: { window: 200_000, percent: 58 }, rateLimits: week(20), changed: ['context'] } as never)
+  await $.session.measure({ context: { window: 400_000, percent: 58 }, rateLimits: week(20), changed: ['context'] } as never)
   let pane = await $.ui.mount({ plugin: 'lean-and-mean', surface: 'desktop', ...PANE })
   const svgs = await pane.findAll({ type: 'Svg' })
   expect(svgs.find(x => String(x.props.alt).startsWith('Context'))?.props.alt).toBe('Context: 58%, +8%')
@@ -329,7 +330,7 @@ test('desktop pane: Context and Weekly bars split into baseline and growth, week
   await pane.unmount()
   // Next day: the baseline restarts, so nothing is "added today" yet.
   await clock.advance(24 * 60 * 60_000)
-  await $.session.measure({ context: { window: 200_000, percent: 58 }, rateLimits: week(21), changed: ['rateLimits'] } as never)
+  await $.session.measure({ context: { window: 400_000, percent: 58 }, rateLimits: week(21), changed: ['rateLimits'] } as never)
   pane = await $.ui.mount({ plugin: 'lean-and-mean', surface: 'desktop', ...PANE })
   expect((await pane.findAll({ type: 'Svg' })).find(x => String(x.props.alt).startsWith('Weekly'))?.props.alt).toBe('Weekly limit: 21%')
   expect(await pane.find({ type: 'Text', text: 'resets in 1d 4h' })).toBeDefined()

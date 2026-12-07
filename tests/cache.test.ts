@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { autoEndDue, barCells, barSvg, cacheLabel, dayKey, rebase, resetIn } from '../hooks/cache'
+import { autoEndDue, barCells, barSvg, cacheLabel, contextLabel, dayKey, rebase, resetIn } from '../hooks/cache'
 import { brief, nextItems } from '../hooks/next'
 import { applyPlan } from '../hooks/plan'
 
@@ -77,4 +77,12 @@ test('resetIn reads days and hours, then hours and minutes', async () => {
   expect(resetIn('2026-11-04T13:10:00Z', now)).toBe('resets in 3h 10m')
   expect(resetIn('2026-11-04T10:05:00Z', now)).toBe('resets in 5m')
   expect([resetIn(undefined, now), resetIn('2026-11-04T09:00:00Z', now), resetIn('junk', now)]).toEqual([null, null, null])
+})
+
+test('contextLabel scales to 400k, green below 80%, then red', async () => {
+  expect(contextLabel(40, 1_000_000).text).toBe('100%')
+  expect(contextLabel(50, 200_000)).toMatchObject({ text: '25%', color: 'green' })
+  expect(contextLabel(31, 1_000_000)).toMatchObject({ text: '78%', color: 'green' })
+  expect(contextLabel(32, 1_000_000)).toMatchObject({ text: '80%', color: 'red' })
+  expect(contextLabel(80).color).toBe('red')
 })

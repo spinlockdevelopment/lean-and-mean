@@ -7,7 +7,7 @@ export type Task = { content: string; status: 'pending' | 'in_progress' | 'compl
 /** Desktop pane header: project folder, git branch, and the worktree folder when not the main tree. */
 export type Place = { project: string; branch: string | null; worktree: string | null }
 
-/** Desktop pane meters: context fill and rate-limit windows, each 0 to 100. */
+/** Desktop pane meters: context fill (against the 400k autocompact point) and rate-limit windows, each 0 to 100. */
 export type Usage = { context: number | null; limits: { kind: string; percent: number; resetsAt?: string }[] }
 
 /** Weekly limit percent at the first reading of a local day: the pale part of its bar. */

@@ -28,6 +28,17 @@ export function meterLabel(percent: number) {
   return { text: `${Math.round(p)}%`, fraction: p / 100, color, hex }
 }
 
+/** Autocompact point the Context bar measures against: 100% means 400k tokens, whatever the model's window. */
+export const COMPACT_AT = 400_000
+
+/** Context fill against COMPACT_AT, from the engine's percent of `window`; raw percent when no window is reported.
+ *  Green below 80%, then red: autocompact is near. */
+export function contextLabel(percent: number, window?: number) {
+  const p = Math.min(100, Math.max(0, window ? (percent * window) / COMPACT_AT : percent))
+  const [color, hex] = p < 80 ? ['green', '#22c55e'] : ['red', '#ef4444']
+  return { percent: p, text: `${Math.round(p)}%`, fraction: p / 100, color, hex }
+}
+
 /** Rate-limit window names as the pane shows them. */
 export const limitTitle = (kind: string) => ({ five_hour: '5h limit', seven_day: 'Weekly limit' } as Record<string, string>)[kind] ?? kind
 

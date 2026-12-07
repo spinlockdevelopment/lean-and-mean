@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# lean-and-mean statusline 3
-# Status line: dir | branch | (model) | ctx % | 5h usage | 7d usage (each when the plan reports it). Needs jq. Install:
+# lean-and-mean statusline 4
+# Status line: dir | branch | (model) | ctx % of the 400k autocompact point | 5h usage | 7d usage (each when the plan reports it). Needs jq. Install:
 #   cp statusline.sh ~/.claude/statusline.sh && chmod +x ~/.claude/statusline.sh
 #   ~/.claude/settings.json: "statusLine": {"type": "command", "command": "~/.claude/statusline.sh"}
 input=$(cat)
@@ -39,9 +39,12 @@ model_seg=""
 [ -n "$model" ] && model_seg="${DIM}(${model})${RESET}"
 
 ctx_seg=""
-used=$(echo "$input" | jq -r '.context_window.used_percentage // empty')
+# Context against the 400k autocompact point, capped at 100: green below 80%, then red.
+used=$(echo "$input" | jq -r '(.context_window.used_percentage // empty) as $p | (.context_window.context_window_size // 0) as $w
+  | if $w > 0 then ([$p * $w / 400000, 100] | min) else $p end')
 if [ -n "$used" ]; then
-  ctx_seg="ctx $(pct_color "$used")$(printf '%.0f' "$used")%${RESET}"
+  ctx_color=$GREEN; [ "$(printf '%.0f' "$used")" -ge 80 ] && ctx_color=$RED
+  ctx_seg="ctx ${ctx_color}$(printf '%.0f' "$used")%${RESET}"
 fi
 
 # One rate-limit window: "5h 18% · resets in 2h10m"; empty when the plan does not report it.

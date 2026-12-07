@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { Engine, Register } from 'claude-code'
 
 import type { DayBase, NextItem, Place, Task, Usage } from '../types'
-import { BAR_CELLS, BUSY_CELLS, BUSY_COLOR, BUSY_HEX, CACHE_TTL_MS, autoEndDue, barCells, barSvg, busySvg, cacheCold, cacheLabel, dayKey, limitTitle, meterLabel, rebase, resetIn } from './cache'
+import { BAR_CELLS, BUSY_CELLS, BUSY_COLOR, BUSY_HEX, CACHE_TTL_MS, autoEndDue, barCells, barSvg, busySvg, cacheCold, cacheLabel, contextLabel, dayKey, limitTitle, meterLabel, rebase, resetIn } from './cache'
 import { nextItems } from './next'
 import { applyPlan } from './plan'
 
@@ -70,12 +70,12 @@ async function refreshPane($: Engine) {
   await update($, upcoming, () => (typeof md === 'string' ? nextItems(md) : []))
 }
 
-type UsageIn = { context: { percent?: number }; rateLimits: readonly { kind: string; percentUsed: number; resetsAt?: string }[] }
+type UsageIn = { context: { percent?: number; window?: number }; rateLimits: readonly { kind: string; percentUsed: number; resetsAt?: string }[] }
 
 // Kept in $.store so the day's baseline survives restarts and is shared by the day's sessions.
 const WEEK_KEY = 'weekBase'
 async function setUsage($: Engine, u: UsageIn) {
-  const next: Usage = { context: u.context.percent ?? null, limits: u.rateLimits.map(l => ({ kind: l.kind, percent: l.percentUsed, resetsAt: l.resetsAt })) }
+  const next: Usage = { context: u.context.percent === undefined ? null : contextLabel(u.context.percent, u.context.window).percent, limits: u.rateLimits.map(l => ({ kind: l.kind, percent: l.percentUsed, resetsAt: l.resetsAt })) }
   await update($, usage, () => next)
   const week = next.limits.find(l => l.kind === 'seven_day')
   const t = await read($, now)
@@ -297,7 +297,7 @@ export const register: Register = (on, options) => {
         </Box>
       )
     }
-    const ctx = context === null ? null : meterLabel(context)
+    const ctx = context === null ? null : contextLabel(context)
     return (
       <Box flexDirection="column" gap={1}>
         {where && (
