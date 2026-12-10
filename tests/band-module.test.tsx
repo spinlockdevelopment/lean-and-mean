@@ -242,6 +242,17 @@ test('cold cache without endsession: Clear first fills /endsession', async ($, o
   expect(filled).toEqual(['/lean-and-mean:endsession'])
 })
 
+test('cold cache: Cancel drops the prompt and fills nothing', async ($, on) => {
+  const { filled, r } = await cold($, on, 'Cancel', true)
+  expect(r.drop).toMatch(/Not sent/)
+  expect(filled).toEqual([])
+})
+
+test('cold cache: a skipped question drops the prompt', async ($, on) => {
+  const { r } = await cold($, on, '', true)
+  expect(r.drop).toMatch(/Not sent/)
+})
+
 test('warm cache asks nothing', async ($, on) => {
   world(on)
   const asked: string[] = []

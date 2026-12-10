@@ -131,7 +131,7 @@
 <figure class="fig">
   <svg viewBox="0 0 700 420" role="img" aria-labelledby="cold-t cold-d">
     <title id="cold-t">What happens to a prompt sent into a cold cache</title>
-    <desc id="cold-d">You type a prompt that is not a slash command. If the cache is not over one hour old, or a turn is running, the prompt is sent. Otherwise a Cold cache question opens. Rehydrate or dismiss sends the prompt. Clear first holds it back. If an /endsession ran since your last prompt, the prompt box gets /clear. If not, the prompt box gets /lean-and-mean:endsession.</desc>
+    <desc id="cold-d">You type a prompt that is not a slash command. If the cache is not over one hour old, or a turn is running, the prompt is sent. Otherwise a Cold cache question opens. Rehydrate sends the prompt. Cancel or dismiss holds it back. Clear first holds it back too, and if an /endsession ran since your last prompt, the prompt box gets /clear. If not, the prompt box gets /lean-and-mean:endsession.</desc>
     <defs><marker id="cold-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
     <g fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#cold-a)">
       <line x1="190" y1="48" x2="237" y2="48"/>
@@ -156,7 +156,7 @@
       <text x="345" y="62" font-weight="600">and no turn running?</text>
       <text x="595" y="53" font-weight="600">Prompt is sent</text>
       <text x="345" y="164" font-weight="600">Cold cache question</text>
-      <text x="345" y="182" class="mut" font-size="12">Rehydrate · Clear first</text>
+      <text x="345" y="182" class="mut" font-size="12">Rehydrate · Clear first · Cancel</text>
       <text x="345" y="274" font-weight="600">/endsession ran since</text>
       <text x="345" y="292" font-weight="600">your last prompt?</text>
       <text x="155" y="374" font-weight="600">Box gets /clear</text>
@@ -167,7 +167,7 @@
     <g fill="currentColor" font-size="12">
       <text x="479" y="40" text-anchor="middle">no</text>
       <text x="353" y="112">yes</text>
-      <text x="460" y="160">Rehydrate or dismiss</text>
+      <text x="460" y="160">Rehydrate</text>
       <text x="353" y="226">Clear first</text>
       <text x="245" y="320" text-anchor="middle">yes</text>
       <text x="450" y="320" text-anchor="middle">no</text>
@@ -179,7 +179,7 @@
   <li><b>Rehydrate</b> sends the prompt. The whole context is resent once at full price.</li>
   <li><b>Clear first</b> does not send the prompt. After any <code>/endsession</code>, auto, button or typed, it fills <code>/clear</code>: Next is already in <code>AGENTS.md</code>. Otherwise it fills <code>/lean-and-mean:endsession</code>, so Rules and Next are saved before you clear.</li>
   <li><b>Your prompt is not kept</b> after Clear first. Retype it after <code>/clear</code>.</li>
-  <li><b>Dismissing</b> the question sends the prompt. A cache miss is better than a lost prompt.</li>
+  <li><b>Cancel</b>, or dismissing the question, does not send the prompt and fills nothing. Resend it to be asked again.</li>
 </ul>
 
 <h2 id="explainer">Explainer Agent</h2>

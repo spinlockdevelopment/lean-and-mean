@@ -173,13 +173,14 @@ export const register: Register = (on, options) => {
           ended
             ? 'Prompt cache is cold; /endsession already wrapped up. Resend the full context to rehydrate it?'
             : 'Prompt cache is cold and /endsession has not run. Resend the full context to rehydrate it?',
-          { header: 'Cold cache', options: ['Rehydrate', 'Clear first'] },
+          { header: 'Cold cache', options: ['Rehydrate', 'Clear first', 'Cancel'] },
         )
       } catch {
-        // Dismissed, or nobody to ask (-p): send; a cache miss beats a lost prompt.
-        return next(e)
+        // lean: a dismissed question and no one to ask (-p --resume) both land here; split them if -p prompts get dropped.
+        answer = 'Cancel'
       }
-      if (answer !== 'Clear first') return next(e)
+      if (answer === 'Rehydrate') return next(e)
+      if (answer !== 'Clear first') return { drop: 'Not sent. The cache is still cold; resend to be asked again.' }
       // lean: the typed prompt is not kept; stash it and refill after /clear if retyping bites.
       // Guarded: a rejected fill would skip this hook and send the prompt the user held back.
       await $.prompt.fill({ text: ended ? '/clear' : `/${command}` }).catch(() => undefined)
