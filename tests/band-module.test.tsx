@@ -106,7 +106,7 @@ test('desktop: pane opens at start and holds Cache Idle timer and End session; b
   await band.unmount()
   const pane = await $.ui.mount({ plugin: 'lean-and-mean', surface: 'desktop', ...PANE })
   expect(await pane.find({ type: 'Text', text: '0m' })).toBeDefined()
-  expect((await pane.findAll({ type: 'Svg' })).at(-1)?.props.source).toContain('width="0" height="8" rx="4" fill="#22c55e"')
+  expect((await pane.findAll({ type: 'Svg' })).at(-1)?.props.source).toContain('width="0%" height="8" rx="4" fill="#22c55e"')
   expect(await pane.find({ key: 'tasks' })).toBeUndefined()
   expect(await pane.find({ key: 'end' })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: 'Next sessions' })).toBeDefined()

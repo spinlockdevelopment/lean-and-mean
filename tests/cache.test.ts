@@ -24,7 +24,7 @@ test('cacheLabel counts idle time up and colors by it', async () => {
 
 test('bar fills by idle time', async () => {
   expect([barCells(1), barCells(21 / 60), barCells(0.001), barCells(0)]).toEqual([12, 5, 1, 0])
-  expect(barSvg(0.5, '#22c55e')).toContain('width="100" height="8" rx="4" fill="#22c55e"')
+  expect(barSvg(0.5, '#22c55e')).toContain('width="50%" height="8" rx="4" fill="#22c55e"')
 })
 
 test('applyPlan mirrors update_plan', async () => {
@@ -54,8 +54,9 @@ test('nextItems reads only ## Next, one brief item per lead line or bullet', asy
 
 test('two-tone bar: pale baseline, solid growth', async () => {
   const svg = barSvg(0.6, '#22c55e', 0.5)
-  expect(svg).toContain('width="120" height="8" rx="4" fill="#22c55e" fill-opacity="0.5"')
-  expect(svg).toContain('x="100" width="20" height="8" fill="#22c55e"')
+  expect(svg).toContain('width="100%" height="8">')
+  expect(svg).toContain('width="60%" height="8" rx="4" fill="#22c55e" fill-opacity="0.5"')
+  expect(svg).toContain('x="50%" width="10%" height="8" fill="#22c55e"')
   expect(barSvg(0.5, '#22c55e', 0.5)).not.toContain('clip-path')
   expect(barSvg(0.5, '#22c55e')).not.toContain('fill-opacity')
 })

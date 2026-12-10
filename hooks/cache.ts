@@ -45,18 +45,20 @@ export const limitTitle = (kind: string) => ({ five_hour: '5h limit', seven_day:
 /** True once the 1h prompt cache has expired: the next request resends the whole context uncached. */
 export const cacheCold = (cacheAt: number | null, now: number) => cacheAt !== null && now >= cacheAt + CACHE_TTL_MS
 
-/** Desktop pane bar: rounded track, fill to `fraction`. With `from`, the part up to it is
+/** Desktop pane bar: rounded track, fill to `fraction`, sized in percent so it spans the pane
+ *  (a pixel width or viewBox draws at that width). With `from`, the part up to it is
  *  pale and the part from it to `fraction` solid: what was added since that baseline. */
 export function barSvg(fraction: number, hex: string, from?: number) {
-  const w = Math.round(fraction * 200)
-  const x = from === undefined ? w : Math.min(w, Math.round(Math.max(0, from) * 200))
+  const w = Math.round(fraction * 1000) / 10
+  const x = from === undefined ? w : Math.min(w, Math.round(Math.max(0, from) * 1000) / 10)
+  const id = `f${String(w).replace('.', '_')}`
   const added = w - x > 0
-    ? `<clipPath id="f${w}"><rect width="${w}" height="8" rx="4" /></clipPath>` +
-      `<rect x="${x}" width="${w - x}" height="8" fill="${hex}" clip-path="url(#f${w})" />`
+    ? `<clipPath id="${id}"><rect width="${w}%" height="8" rx="4" /></clipPath>` +
+      `<rect x="${x}%" width="${Math.round((w - x) * 10) / 10}%" height="8" fill="${hex}" clip-path="url(#${id})" />`
     : ''
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="8" viewBox="0 0 200 8">` +
-    `<rect width="200" height="8" rx="4" fill="#8884" />` +
-    `<rect width="${w}" height="8" rx="4" fill="${hex}"${from === undefined ? '' : ' fill-opacity="0.5"'} />${added}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="8">` +
+    `<rect width="100%" height="8" rx="4" fill="#8884" />` +
+    `<rect width="${w}%" height="8" rx="4" fill="${hex}"${from === undefined ? '' : ' fill-opacity="0.5"'} />${added}</svg>`
 }
 
 /** Local calendar day of a `$.clock.now()` reading, for the weekly limit's "added today" baseline. */
@@ -83,9 +85,9 @@ export function resetIn(iso: string | undefined, now: number) {
 export const BUSY_COLOR = 'blue'
 export const BUSY_HEX = '#3b82f6'
 export const busySvg = () =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="14" viewBox="0 0 200 14">` +
-  `<rect width="200" height="14" rx="7" fill="${BUSY_HEX}" />` +
-  `<text x="100" y="10.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" font-weight="700" fill="#fff">BUSY</text></svg>`
+  `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="14">` +
+  `<rect width="100%" height="14" rx="7" fill="${BUSY_HEX}" />` +
+  `<text x="50%" y="10.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" font-weight="700" fill="#fff">BUSY</text></svg>`
 
 /** Terminal bar cells filled, rounded up so any idle time shows. */
 export const BAR_CELLS = 12
