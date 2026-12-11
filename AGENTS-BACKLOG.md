@@ -1,0 +1,25 @@
+# Backlog — later work, P1 to P3
+
+- P1 — `/endsession` on a 5.x-layout file deletes the old Next before the full pass has sorted it: make it run the full pass first, or move the old Next here as it did by hand on the first 6.0.0 close.
+- P1 — Run the new auto close, `/lean-and-mean:triage` and `/endsession checkpoint` once each in a real project and fix what is unclear.
+- P2 — Loop runner: `/loop` gives no fresh context between iterations; find or build a way to start each iteration as a new session from Next.
+- P2 — Checkpoint near the context limit: the band fires only on the cache timer.
+- P2 — Show the verify and backlog counts in the Session pane.
+- P2 — A/B one UI polish prompt with and without the block, to see whether the block still holds libraries back.
+- P2 — The review pass moves long detail to `agents-<area>.md` files without pruning them (crousevfd trial: 6,800 words moved): decide whether those files get a cap.
+- P3 — Run `/doctor prompt-audit` on the block and skills, if the installed Claude Code has it.
+
+## Unsorted, from the 5.x Next (the full pass sorts these)
+
+5.24.0 pushed and installed 2026-12-10 (pane bars fill the pane width again, sized in percent): restart the app, and check every Session pane bar spans the pane, BUSY text centered.
+5.23.0 pushed 2026-12-09 (cold-cache question adds Cancel; only Rehydrate sends, a skip drops the prompt): run `claude plugin update lean-and-mean@lean-and-mean`, restart, and check Cancel and a skipped question both show "Not sent". Then the 5.22.0 checks: 5.22.0 pushed and installed 2026-12-07 (Context bar scaled to the user's 400k autocompact, green <80% then red): restart the app, check the pane's Context % (e.g. 42% of 200k shows 21%) and run `/lean-and-mean:statusline` for breadcrumb 4. If `ctx` shows the raw model-window %, the status line JSON lacks `context_window.context_window_size`: find the real field. Then the P1s below (5.21.0 session-management checks still open).
+6.0.0 is reserved for the next feature set (user, 2026-10-30); stay on 5.x minors until then.
+Pane features from 5.17.0–5.18.1 (two-tone Context/Weekly bars, weekly reset caption, pane header, meters, Next sessions, BUSY bar), still unchecked: check the desktop Session pane: project name (heading size), `⎇ branch` (mono, plus worktree when in one), Context and 5h/Weekly limit bars (absent if `session.measure` brings no `rateLimits` on desktop), Context bar solid for growth since the last prompt with `+N%`, Weekly solid for today's growth and a dim `resets in …` caption (absent if `rateLimits` carry no `resetsAt`), Cache Idle bar counting up from 0m and blue `BUSY` while a reply runs, task list, Next sessions (brief, with P1–P3), primary `⏻ End Session` button. If it still says "waiting for a reply" after a reply finished, `turn.complete` on desktop carries neither usage nor `reason: 'answer'`: debug that first. In the terminal status line (v3 installed 2026-10-31), confirm `5h` and `7d` both show where the plan has both, `7d` alone on Ultra (assumes `rate_limits.seven_day` mirrors `five_hour`). Check the `Cache Idle` block bar in the terminal band. Trial-run the real `@agent-lean-and-mean:explainer` once (delete `~/.claude/agent-memory/explainer/` after). Check `md.html` renders all four skill tabs. Still unverified from 5.7.0: band countdown colors, auto-end at 55m, cold-cache question, `/config` toggle.
+- P1 — 5.21.0 session-management fixes (scan 2026-12-01): after `claude plugin update`, check in a protected-main project (crousevfd, RadioCalls-Platform) that an `auto` close puts notes on the open PR's branch or merges the notes-only PR, and that the next start asks to ship a `Not done:` Next. Per project, user adds the allow entries: pacman `Bash(npm run deploy)`; crousevfd its merge and `git push origin main:staging`. crousevfd's per-merge-yes Rule now yields to `/endsession`; drop it there if the user agrees.
+- P1 — user to choose Codex session info: a `$session` status skill (text, works today) or an MCP `openai/ui` thread side panel (project, branch, Next, End Session; no bars; test that Codex shows it first).
+- P2 — pane header shows the full Windows path (`C:\…\fusion`): `base()` in `hooks/register.tsx` splits only on `/`; split on `/` and `\`.
+- P2 — decide on `/lean-and-mean debt`: keep or drop (see `.pages/lean-debt.html`; the `// lean:` marker rule stays either way).
+- P2 — compress Rules with the user, carefully (the mods rule is ~10 lines); no merges without asking.
+- P3 — confirm: rename the terminal band's `end session` button to `End Session` to match the pane.
+- P3 — decide whether the Pages site moves to the explainer kit: `.pages/compare.html` (serve the repo root) shows each page beside the explainer stand-in's version, about half the bytes with more diagrams; 2026-10-27.
+- P3 — confirm: append `rate_limits.five_hour.used_percentage` with a timestamp to a log in `extras/statusline.sh`, so plan-limit questions get measured numbers. Only usage-scan candidate worth adding.
