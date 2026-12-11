@@ -11,11 +11,20 @@ learned back into that file, commits, pushes, then stops.
   English, broadly following ASD-STE100. No filler or repetition. A diagram or
   an HTML page when that explains it better.
 - **Code.** Map what the change must reach and could break, finish all of it,
-  then a YAGNI ladder: skip speculative work, then reuse the repo, stdlib,
-  the platform, an installed dependency, one line, and only then new code.
+  then YAGNI by judgment: leave out what nobody asked for, prefer what the
+  repo, stdlib, platform or an installed dependency gives, and add a
+  well-maintained library when it beats code you would maintain. For
+  user-facing UI, polish is scope.
   Never cut input validation, data-loss handling, security, or accessibility.
-- **Memory.** Each correction becomes one binding line under `## Rules`, so it
-  does not happen twice.
+- **Memory.** Each correction becomes one binding line under `## Rules` (about
+  25 words, no story), so it does not happen twice. `## Next` is a short
+  handoff, rewritten at every `/endsession`. Checks only a person can make go
+  to `AGENTS-VERIFY.md`, later work to `AGENTS-BACKLOG.md`; the host does not
+  load either.
+- **Loop.** An optional `## Goal` (one or two sentences plus `Check: <command
+  that exits 0>`) says when the work is done. Each session reads `## Next`,
+  works toward the Goal and closes with `/endsession`; the next session
+  starts on a fresh context from Next.
 
 ## Why use it
 
@@ -59,10 +68,11 @@ Local checkouts, manual installs, and Codex notes:
 
 | Claude Code | Codex | Effect |
 |-------------|-------|--------|
-| `/lean-and-mean:lean-and-mean` | `$lean-and-mean` | Create or review `AGENTS.md`: refresh the block, reorder, verify commands and paths, prune, split past 250 lines. Usually runs on its own |
+| `/lean-and-mean:lean-and-mean` | `$lean-and-mean` | Create or review `AGENTS.md`: refresh the block, reorder, verify commands and paths, prune, split past 2,000 words. Usually runs on its own |
 | `/lean-and-mean:lean-and-mean debt` | `$lean-and-mean debt` | List every `// lean:` shortcut with its upgrade path |
-| `/lean-and-mean:endsession` | `$endsession` | Save Rules and Next, commit, push, and run `## Done` steps when the work is complete. Then stop. [Details](https://spinlockdevelopment.github.io/lean-and-mean/guide.html#endsession) |
-| Session Status Mod | — | Cache Idle bar (minutes since the last reply) and End session button (a Session pane on desktop with project, branch, context and 5h/weekly limit bars (growth since the last prompt and today in a darker shade, time to the weekly reset), the task list, and a brief Next sessions list from `AGENTS.md`), auto `/endsession` with 5 minutes of cache left, a Rehydrate / Clear first / Cancel question when the cache has gone cold. Off in `/config`. [Details](https://spinlockdevelopment.github.io/lean-and-mean/guide.html#band) |
+| `/lean-and-mean:endsession` | `$endsession` | Save Rules and Next, commit, push, and run `## Done` steps when the work is complete (and the Goal is met). Then stop. `auto` merges a PR that has no issues and deploys to staging or lower, never to production; `checkpoint` saves the same handoff mid-session, ships nothing and does not stop. [Details](https://spinlockdevelopment.github.io/lean-and-mean/guide.html#endsession) |
+| `/lean-and-mean:triage` | `$triage` | Clear `AGENTS-VERIFY.md` one check at a time (Pass, Fail, Skip, Drop), then prune `AGENTS-BACKLOG.md`. User-invoked only |
+| Session Status Mod | — | Cache Idle bar (minutes since the last reply) and End session button (a Session pane on desktop with project, branch, context and 5h/weekly limit bars (growth since the last prompt and today in a darker shade, time to the weekly reset), the task list, and a brief Next sessions list of the `## Next` handoff lines), auto `/endsession` with 5 minutes of cache left, a Rehydrate / Clear first / Cancel question when the cache has gone cold. Off in `/config`. [Details](https://spinlockdevelopment.github.io/lean-and-mean/guide.html#band) |
 | `@agent-lean-and-mean:explainer` | — | Explainer Agent: local `.pages/<slug>.html` page, written as short Markdown and rendered by the [explainer kit](https://spinlockdevelopment.github.io/lean-and-mean/explainer/) |
 
 A manual install into `~/.claude/skills/` gives the bare `/lean-and-mean` and

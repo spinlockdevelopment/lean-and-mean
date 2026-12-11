@@ -29,7 +29,7 @@
 <figure class="fig">
   <svg viewBox="0 0 760 260" role="img" aria-labelledby="loop-t loop-d">
     <title id="loop-t">One session with lean-and-mean</title>
-    <desc id="loop-d">The session starts and the host loads AGENTS.md. The hook checks that AGENTS.md has the current block, is under 250 lines, has no review flag, and that CLAUDE.md is the stub. If any check fails, the assistant tidies AGENTS.md, reloads it, then does your task. You work, and each correction becomes one Rule line. /endsession writes Rules and Next. It commits, pushes, and ships per the Done section when the work is complete. The session stops, and the next session starts from Next.</desc>
+    <desc id="loop-d">The session starts and the host loads AGENTS.md. The hook checks that AGENTS.md has the current block, is under 2,000 words, has no review flag, and that CLAUDE.md is the stub. If any check fails, the assistant tidies AGENTS.md, reloads it, then does your task. You work, and each correction becomes one Rule line. /endsession writes Rules and Next. It commits, pushes, and ships per the Done section when the work is complete. The session stops, and the next session starts from Next.</desc>
     <defs><marker id="loop-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
     <g fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#loop-a)">
       <line x1="150" y1="62" x2="207" y2="62"/>
@@ -67,9 +67,9 @@
 
 <h2>What it does</h2>
 <div class="grid">
-  <div class="card"><h3>Minimal code</h3><p>YAGNI: the smallest change that works. New code comes last. <a href="guide.html#yagni">The ladder</a>.</p></div>
-  <div class="card"><h3>Rules that stick</h3><p>Every correction becomes one dated line under <code>## Rules</code>. The file loads every session, so the mistake does not repeat. <a href="guide.html#agents">How AGENTS.md is kept</a>.</p></div>
-  <div class="card"><h3>Clean handoffs</h3><p><code>/endsession</code> saves Rules, the next task and the backlog. Then it commits, pushes and stops.</p></div>
+  <div class="card"><h3>Minimal code</h3><p>YAGNI: the smallest change that works. Leave out what nobody asked for; new code comes last. <a href="guide.html#yagni">YAGNI by judgment</a>.</p></div>
+  <div class="card"><h3>Rules that stick</h3><p>Every correction becomes one short line under <code>## Rules</code>. The file loads every session, so the mistake does not repeat. <a href="guide.html#agents">How AGENTS.md is kept</a>.</p></div>
+  <div class="card"><h3>Clean handoffs</h3><p><code>/endsession</code> saves Rules and rewrites <code>## Next</code> as a short handoff. Then it commits, pushes and stops. A <code>## Goal</code> with a check command says when the work is done.</p></div>
   <div class="card"><h3>Short answers</h3><p>The answer comes first, with no filler. Sentences are concise and active, broadly following ASD-STE100. A diagram or a page when that explains better.</p></div>
 </div>
 
@@ -78,22 +78,23 @@
   <tr><th>Command</th><th>Effect</th></tr>
   <tr><td><code>/lean-and-mean:lean-and-mean</code></td><td>Create or review <code>AGENTS.md</code>. It refreshes the block, reorders sections, checks commands and paths, and prunes stale lines. Safe to rerun. The hook usually asks for it.</td></tr>
   <tr><td><code>/lean-and-mean:lean-and-mean debt</code></td><td>List every <code>// lean:</code> shortcut and its upgrade path. Changes nothing.</td></tr>
+  <tr><td><code>/lean-and-mean:triage</code></td><td>Clear <code>AGENTS-VERIFY.md</code> (checks only you can make) one at a time, then prune <code>AGENTS-BACKLOG.md</code>. You invoke it.</td></tr>
   <tr><td><code>/lean-and-mean:endsession</code></td><td>Save Rules and Next, commit, push, then stop. When the work meets <code>## Done</code>, it also runs those steps, such as a merge or a deploy. When it does not, Next says what remains. <a href="guide.html#endsession">Details</a>.</td></tr>
 </table></div>
-<p>Codex uses <code>$lean-and-mean</code> and <code>$endsession</code>. A manual install gives the bare <code>/lean-and-mean</code> and <code>/endsession</code>.</p>
+<p>Codex uses <code>$lean-and-mean</code>, <code>$endsession</code> and <code>$triage</code>. A manual install gives the bare <code>/lean-and-mean</code> and <code>/endsession</code>.</p>
 
 <h2>The session-start hook</h2>
 <p>A short shell script runs when a session starts. It checks <code>AGENTS.md</code> and prints nothing when all is well:</p>
 <ul>
   <li><b>No block in <code>AGENTS.md</code>.</b> It loads the block for this session and suggests the create pass.</li>
-  <li><b>The file needs a tidy.</b> The block is older than the plugin, the file is over 250 lines, <code>/endsession</code> flagged a review, or <code>CLAUDE.md</code> is not the <code>@AGENTS.md</code> stub. The assistant runs the full pass first, reloads the new file in place of the copy loaded at start, then does your task.</li>
+  <li><b>The file needs a tidy.</b> The block is older than the plugin, the file is over 2,000 words, <code>/endsession</code> flagged a review, or <code>CLAUDE.md</code> is not the <code>@AGENTS.md</code> stub. The assistant runs the full pass first, reloads the new file in place of the copy loaded at start, then does your task.</li>
   <li><b>Last session left work unshipped.</b> <code>## Next</code> opens with <code>Not done:</code>, so the assistant first asks whether to ship it.</li>
 </ul>
 <p>The tidy runs at session start because the context is small then, so it is cheap. <a href="guide.html#hook">Every hook condition</a>.</p>
 
 <h2 id="extras">Optional parts</h2>
 <div class="grid">
-  <div class="card"><h3><a href="guide.html#band">Session Status Mod</a></h3><p>A row above the Claude Code prompt (a side pane in the desktop app): a Cache Idle bar that counts up, End session button; on desktop, project and branch, context and 5h/weekly limit bars, the task list and Next sessions; auto <code>/endsession</code> at 5 minutes cache left, cold-cache question.</p></div>
+  <div class="card"><h3><a href="guide.html#band">Session Status Mod</a></h3><p>A row above the Claude Code prompt (a side pane in the desktop app): a Cache Idle bar that counts up, End session button; on desktop, project and branch, context and 5h/weekly limit bars, the task list and the Next handoff lines; auto <code>/endsession</code> at 5 minutes cache left, cold-cache question.</p></div>
   <div class="card"><h3><a href="guide.html#explainer">Explainer Agent</a></h3><p>A subagent that writes a local page with diagrams when an answer is too long for the terminal. It writes short Markdown; the <a href="explainer/">explainer kit</a> does the design.</p></div>
 </div>
 <p>Utilities, such as a status line, the Explainer Agent and the typesafe-ai skill, are on the <a href="extras.html">extras page</a>.</p>
@@ -127,6 +128,7 @@ codex plugin add lean-and-mean@lean-and-mean</code></pre>
   <li><a href="md.html?f=operating-mode">operating-mode.md</a> — the block written into <code>AGENTS.md</code></li>
   <li><a href="md.html?f=lean-and-mean">lean-and-mean/SKILL.md</a> — setup, review and file structure</li>
   <li><a href="md.html?f=endsession">endsession/SKILL.md</a> — the session handoff</li>
+  <li><a href="md.html?f=triage">triage/SKILL.md</a> — clear the verify list and backlog</li>
 </ul>
 <p class="note">lean-and-mean is MIT licensed.</p>
 

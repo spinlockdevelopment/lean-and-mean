@@ -10,35 +10,40 @@ for status. Explain in the cheapest form that lands: a sentence; a diagram
 for a mechanism, flow, or structure; an HTML page for long or revisited
 material. Never state the audience, level, or style; write that way.
 
-Code — first list every place the change must reach (callers, tests,
-fixtures, config) and what it could break: that is scope, extras are not.
-Then the YAGNI ladder, stop at first rung that holds:
-1. Speculative? Skip it, say so.  2. Already in repo? Reuse.  3. Stdlib? Use it.
-4. Native platform feature? Use it.  5. Installed dep? Use it.  6. One line a
-reader gets at a glance? One line.  7. Else minimum new code.
+Code: find every place the change must reach (callers, tests, fixtures,
+config) and finish what it breaks; that is the scope. Leave out what nobody
+asked for, and say so. Prefer what the repo, the standard library, the
+platform and the installed dependencies already give. Add a well-maintained
+library when it does the job better than code you would write and maintain,
+and name it. For user-facing UI the quality of the result is the
+requirement: polish there is scope, not an extra.
+Fix a bug at its root cause, at the shared call site. Moved code keeps its
+validation and error handling. Mark a deliberate shortcut
+`// lean: <ceiling>, <upgrade path>`. Keep input validation at trust
+boundaries, error handling against data loss, security, accessibility, and
+anything explicitly requested. Logic with branches, parsing, money or
+security gets a runnable check.
 
-Lazy about the solution, never the change: finish what it breaks.
-Bug fix = root cause at the shared call site, not per caller.
-Moved code keeps its validation and error handling.
-Mark shortcuts `// lean: <ceiling>, <upgrade path>`.
-Never cut: input validation at trust boundaries, error handling against data
-loss, security, accessibility, anything explicitly requested.
-Non-trivial logic (branch/loop/parser/money/security) leaves one runnable check.
-After code: ≤3 lines — skipped or unchecked, any risk, when to add it.
-
-Rules below are binding: read them before acting in their area, never
-re-litigate. A correction or failed approach this session becomes one new
-Rule line. `/endsession` closes the session: Rules, Next, commit, push, then
-ships per `## Done` when the work is complete.
-History is `git log`.
+Loop: this file is the handoff between sessions. `## Goal` says what done
+means and the command that proves it; `## Next` is where the next session
+starts. Work that will outlast this session gets a Goal: write it from the
+user's request, with its check, and tell them. Rules are binding in their
+area. A correction or failed approach that would recur becomes one Rule
+line. A check only a person can make goes to `AGENTS-VERIFY.md`, later work
+to `AGENTS-BACKLOG.md`; neither file is loaded, so read them only when the
+task needs them. `/endsession` checkpoints (Rules, Next, commit, push) and
+ships per `## Done` when the Goal is met. History is `git log`.
 
 ## Project & Stack
 Claude Code and Codex plugin. Puts a concise-prose + YAGNI operating-mode
 block into a project's AGENTS.md (Claude loads it via a `@AGENTS.md` stub
-CLAUDE.md) so it runs natively; `/endsession` promotes session mistakes
-into Rules, rewrites Next, commits, pushes (PR if needed), then hard-stops. Full
-AGENTS.md review runs at next session start when the hook says it is due.
-v5.24.0, packaged for Codex with a portable manifest and repo marketplace.
+CLAUDE.md) so it runs natively. AGENTS.md is the handoff between sessions of
+a loop: `## Goal` with a check command, a short `## Next`, short Rules; checks
+for a person and later work sit in unloaded side files. `/endsession`
+checkpoints (Rules, Next, commit, push, PR if needed), ships when the Goal is
+met, then hard-stops. Full AGENTS.md review runs at next session start when
+the hook says it is due.
+v6.0.0 (draft on branch `6.0.0-draft`), packaged for Codex with a portable manifest and repo marketplace.
 - POSIX sh (one hook), Markdown skills, JSON manifests, one TSX function-hooks module (Claude only). Python stdlib tests for the hook; `claude plugin test` for the module.
 - Version bump in the portable manifest and three legacy manifests together. Breaking behavior → major.
 - Hook stays POSIX sh, under 35 lines, zero output in the common case.
@@ -56,9 +61,9 @@ git -c credential.helper= -c credential.helper='!gh auth git-credential' push
 
 ## Architecture & Layout
 SessionStart hook prints the block when AGENTS.md lacks it, or asks for the
-full pass when the block is stale, AGENTS.md is over 250 lines,
+full pass when the block is stale, AGENTS.md is over 2,000 words,
 `/endsession` left the review flag, or (Claude) CLAUDE.md
-is not the `@AGENTS.md` stub, and offers to ship when `## Next` opens with `Not done:`. Claude only: it suggests installing the extras
+is not the `@AGENTS.md` stub, offers to ship when `## Next` opens with `Not done:`, and suggests triage over 5 verify entries or 15 backlog items. Claude only: it suggests installing the extras
 status line (`/lean-and-mean:statusline`) when `~/.claude/statusline.sh` lacks the current breadcrumb. Skills are
 prose the model follows. The Session Status Mod (code name: session band) is the only code that runs per turn.
 
@@ -66,16 +71,17 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 |------|---------|
 | `skills/lean-and-mean/operating-mode.md` | The block, source of truth; pasted verbatim into AGENTS.md |
 | `skills/lean-and-mean/SKILL.md` | `/lean-and-mean` create-or-review pass, AGENTS.md structure and CLAUDE.md migration, `debt` |
-| `skills/endsession/SKILL.md` | `/endsession` light hard-stop wrap-up: Rules, auto-memory promotion, Done check, Next, review flag, commit, push/PR, then ship per `## Done`; `disable-model-invocation: true` |
+| `skills/endsession/SKILL.md` | `/endsession` light hard-stop wrap-up: Rules, auto-memory promotion, verify entries, Goal check, Next handoff, review flag, commit, push/PR, then ship per `## Done`; `auto` and `checkpoint` never ship; `disable-model-invocation: true` |
+| `skills/triage/SKILL.md` | `/lean-and-mean:triage`: clears `AGENTS-VERIFY.md` one check at a time, prunes `AGENTS-BACKLOG.md`; user-invoked only |
 | `skills/statusline/SKILL.md` | `/lean-and-mean:statusline`: copies `extras/statusline.sh` and sets `statusLine`; user-invoked only |
-| `skills/endsession/agents/openai.yaml` | Codex metadata for `$endsession` |
+| `skills/endsession/agents/openai.yaml`, `skills/triage/agents/openai.yaml` | Codex metadata for `$endsession` and `$triage` |
 | `skills/typesafe-ai/` | Copy of TypeSafe AI's skill (MIT, their credit), Jev routed via OpenRouter; disabled (`disable-model-invocation: true`); an extra, documented only in `docs/extras.html`; resync from `vendor/typesafe-ai-skills` submodule |
-| `hooks/session-start.sh` | Only hook; silent unless block missing, full pass due, Next opens `Not done:` (ship offer), or status line not current (Claude only) |
-| `hooks/register.tsx`, `hooks/cache.ts`, `hooks/plan.ts`, `hooks/next.ts`, `types/index.d.ts` | Session Status Mod, code name session band (Claude only): `Cache Idle [***---] 21m` bar counting idle minutes up to 60 then `cold` (green <30m, yellow <45m, orange <50m, red; blue centered `BUSY` while a main-loop turn runs) and End session button above the prompt, in a `session` pane on desktop (opened at start or desktop attach; project folder, branch and worktree, Context and 5h/weekly limit SVG bars from `session.measure`, Context scaled to 400k autocompact (`COMPACT_AT`; green <80%, red; status line `ctx` the same), Context bar solid for growth since the last prompt, Weekly bar solid for growth today (day baseline in `$.store`) with a `resets in` caption, SVG Cache Idle bar, task list mirrored from `mcp__ccd_turn__update_plan`/`wrap_up`, Next sessions parsed from AGENTS.md `## Next` at each turn end); cacheAt kept per session in `$.store` so restarts keep the timer; auto `/endsession auto` (never ships) at 5m cache left; cold-cache question on the next prompt (Rehydrate / Clear first / Cancel; dismiss = Cancel); `userConfig.sessionBand` toggles it |
+| `hooks/session-start.sh` | Only hook; silent unless block missing, full pass due, Next opens `Not done:` (ship offer), triage due, or status line not current (Claude only) |
+| `hooks/register.tsx`, `hooks/cache.ts`, `hooks/plan.ts`, `hooks/next.ts`, `types/index.d.ts` | Session Status Mod, code name session band (Claude only): `Cache Idle [***---] 21m` bar counting idle minutes up to 60 then `cold` (green <30m, yellow <45m, orange <50m, red; blue centered `BUSY` while a main-loop turn runs) and End session button above the prompt, in a `session` pane on desktop (opened at start or desktop attach; project folder, branch and worktree, Context and 5h/weekly limit SVG bars from `session.measure`, Context scaled to 400k autocompact (`COMPACT_AT`; green <80%, red; status line `ctx` the same), Context bar solid for growth since the last prompt, Weekly bar solid for growth today (day baseline in `$.store`) with a `resets in` caption, SVG Cache Idle bar, task list mirrored from `mcp__ccd_turn__update_plan`/`wrap_up`, Next sessions parsed from AGENTS.md `## Next` at each turn end); cacheAt kept per session in `$.store` so restarts keep the timer; auto `/endsession auto` (merges and deploys up to staging, never production) at 5m cache left; cold-cache question on the next prompt (Rehydrate / Clear first / Cancel; dismiss = Cancel); `userConfig.sessionBand` toggles it |
 | `extras/statusline.sh` | Optional bash+jq status line, installed by `/lean-and-mean:statusline` (plugins can't set `statusLine`); 5h and 7d limits, each when reported; no cache timer, the band has it |
 | `tests/cache.test.ts`, `tests/band-module.test.tsx` | Cache Idle color, bar, two-tone bar, weekly day baseline, reset caption, plan mirror, Next parser and auto-end threshold tests; module tests for band vs desktop pane, pane header and usage meters, mocked-clock auto-end and Cache Idle timer, cold-cache question, and the `sessionBand: false` toggle (`claude plugin test .`) |
 | `tests/test_statusline.py` | Status line rate-limit segments: both windows, one window |
-| `tests/test_session_start.py` | Hook tests: both hosts, stub check, 3.x and 5.6 layouts, status line note; fake HOME |
+| `tests/test_session_start.py`, `tests/fixtures/block-5.24.0.md` | Hook tests: both hosts, stub check, 3.x, 5.6 and 5.24 layouts, word cap, triage nudge, status line note; fake HOME |
 | `agents/explainer.md` | Local explainer-page subagent: writes `.pages/<slug>.html` as a kit shell + Markdown; holds the component cheat sheet; `STYLE?` round trip |
 | `docs/explainer/v1/kit.js`, `kit.css` | Explainer kit, served from Pages: renders the `<xmp>` Markdown body, components, themes; loads marked, highlight.js (cdnjs), mermaid (jsDelivr) |
 | `docs/explainer/index.html` | Kit showcase and visual test, written in the kit's own syntax; every component once |

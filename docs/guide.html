@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>lean-and-mean guide</title>
-<meta name="description" content="lean-and-mean guide: /endsession, the session-start hook, the YAGNI ladder, AGENTS.md upkeep, the cost model, the Session Status Mod and its cold-cache question, the Explainer Agent, and install details.">
+<meta name="description" content="lean-and-mean guide: /endsession, the session-start hook, YAGNI by judgment, the Goal loop, AGENTS.md upkeep, the cost model, the Session Status Mod and its cold-cache question, the Explainer Agent, and install details.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,46 +20,45 @@
   <p class="lede">How the code rules, <code>AGENTS.md</code>, the session handoff and the hook work. Then the Session Status Mod and the Explainer Agent. Utilities are on the <a href="extras.html">extras page</a>.</p>
 </header>
 
-<p>On this page: <a href="#yagni">YAGNI ladder</a> · <a href="#agents">AGENTS.md</a> · <a href="#endsession">/endsession</a> · <a href="#hook">The session-start hook</a> · <a href="#cost">Why sessions should be short</a> · <a href="#band">Session Status Mod</a> · <a href="#explainer">Explainer Agent</a> · <a href="#manual">Install details</a> · <a href="extras.html">Extras</a></p>
+<p>On this page: <a href="#yagni">YAGNI by judgment</a> · <a href="#agents">AGENTS.md</a> · <a href="#endsession">/endsession</a> · <a href="#hook">The session-start hook</a> · <a href="#cost">Why sessions should be short</a> · <a href="#band">Session Status Mod</a> · <a href="#explainer">Explainer Agent</a> · <a href="#manual">Install details</a> · <a href="extras.html">Extras</a></p>
 
-<h2 id="yagni">The YAGNI ladder</h2>
-<p>YAGNI means "you aren't gonna need it". First the assistant lists every place the change must reach (callers, tests, fixtures, config) and what it could break. That is the scope; extra features are not. Then it stops at the first step that works:</p>
-<ol>
-  <li>Only <em>maybe</em> needed later? Skip it and say so.</li>
-  <li>Already in the project? Reuse it.</li>
-  <li>In the standard library? Use it.</li>
-  <li>Native to the platform (browser, OS, framework)? Use it.</li>
-  <li>An installed dependency does it? Use it.</li>
-  <li>Fits in one line a reader gets at a glance? One line.</li>
-  <li>Otherwise, the smallest new code that works.</li>
-</ol>
+<h2 id="yagni">YAGNI by judgment</h2>
+<p>YAGNI means "you aren't gonna need it". The block gives the assistant one paragraph of judgment, not a fixed order of steps:</p>
+<ul>
+  <li><b>Full scope first.</b> It lists every place the change must reach (callers, tests, fixtures, config) and what it could break. That is the scope.</li>
+  <li><b>Nothing unasked.</b> It leaves out what nobody asked for and says so.</li>
+  <li><b>Prefer what exists.</b> The repo, the standard library, the platform and installed dependencies come before new code.</li>
+  <li><b>Libraries when they win.</b> A well-maintained library is fine when it beats code you would write and maintain.</li>
+  <li><b>UI polish is scope.</b> For user-facing UI, polish counts as part of the request.</li>
+</ul>
 <p>Minimal never means careless. It never cuts input validation at trust boundaries, error handling against data loss, security, accessibility, or anything you asked for. Also:</p>
 <ul>
   <li><b>Complete change.</b> Lazy about the solution, never about the change: it finishes the callers and tests the change breaks. Code it moves keeps its validation and error handling.</li>
   <li><b>Root cause.</b> A bug is fixed at the shared place it comes from, not in every caller.</li>
   <li><b>Labeled shortcuts.</b> A deliberate shortcut gets a comment such as <code>// lean: up to 1,000 rows, stream if larger</code>: the limit, then what to do past it. <code>/lean-and-mean:lean-and-mean debt</code> lists them.</li>
   <li><b>One runnable check</b> for logic with branches, loops, parsing, money or security.</li>
-  <li><b>A skipped note.</b> After code, at most three lines say what was left out or not checked, any risk, and when to add it.</li>
 </ul>
 
 <h2 id="agents">AGENTS.md</h2>
 <p>One file holds the rules, the next task and the project facts. Codex loads it directly; Claude Code loads it through a <code>CLAUDE.md</code> that holds only <code>@AGENTS.md</code>.</p>
 <ul>
-  <li><b>Rules.</b> Each correction becomes one dated line. The cap is 15, so the list stays readable.</li>
-  <li><b>Next.</b> <code>## Next</code> names the next task, then a backlog sorted P1 to P3. History stays in <code>git log</code>.</li>
-  <li><b>Fixed layout.</b> Operating Mode, Project &amp; Stack, Commands, Architecture &amp; Layout, Done, Rules, Next, Notes &amp; Pointers, always in that order. A sub-project can keep its own <code>AGENTS.md</code> in the same layout.</li>
-  <li><b>250-line cap.</b> The file is resent on every request. Overflow moves to linked <code>agents-&lt;category&gt;.md</code> files.</li>
+  <li><b>Rules.</b> Each correction becomes one line of about 25 words: an imperative, when it applies, one reason. No story, names, PR numbers or dates. The budget is 400 words; over budget the weakest Rule is dropped, never merged. Machine and host facts are not Rules: the skill writes them once under <code>## Machine facts</code> in the user-level file (<code>~/.claude/CLAUDE.md</code> or <code>~/.codex/AGENTS.md</code>) and names each added line. Rules for one area move to <code>agents-&lt;area&gt;.md</code>.</li>
+  <li><b>Next.</b> <code>## Next</code> is the handoff: under 150 words, rewritten from scratch at every <code>/endsession</code>. No backlog, checklist or questions. History stays in <code>git log</code>.</li>
+  <li><b>Goal.</b> An optional <code>## Goal</code> holds one or two sentences plus <code>Check: &lt;command that exits 0&gt;</code>. When the Goal is met, <code>/endsession</code> ships per <code>## Done</code> and deletes the Goal. Each session reads <code>## Next</code>, works toward the Goal and closes with <code>/endsession</code>; the next session starts on a fresh context from Next. The check is the stop condition, for a person or for a loop runner.</li>
+  <li><b>Side files.</b> The host does not load them. <code>AGENTS-VERIFY.md</code> lists checks only a person can make, one line each with the commit hash. <code>AGENTS-BACKLOG.md</code> lists later work, <code>- P1 —</code> to <code>- P3 —</code>. <code>/lean-and-mean:triage</code> (Codex <code>$triage</code>) clears them: it first drops entries whose code was replaced and runs any check a command can make. Then it asks Pass, Fail, Skip or Drop for each remaining check, one at a time, and prunes the backlog. You invoke it; the session-start hook suggests it when the verify list passes 5 entries or the backlog passes 15.</li>
+  <li><b>Fixed layout.</b> Operating Mode, Project &amp; Stack, Commands, Architecture &amp; Layout, Done, Goal, Rules, Next, Notes &amp; Pointers, always in that order. A sub-project can keep its own <code>AGENTS.md</code> in the same layout.</li>
+  <li><b>2,000-word cap.</b> The file is resent on every request. Overflow moves to linked <code>agents-&lt;category&gt;.md</code> files.</li>
 </ul>
 
 <h2 id="endsession">/endsession</h2>
-<p>The last message of a session. It turns this session's mistakes and failed approaches into Rules, rewrites <code>## Next</code> and its backlog, fixes the layout table and Commands lines a session added, moved or removed, flags a full review only when a one-line fix can't cover the change, then commits and pushes, opening a PR when the branch is a feature branch or the default branch is protected. It never force-pushes. Then it prints a short summary of what was done, what was updated and what comes next. Then it stops.</p>
+<p>The last message of a session. It turns this session's mistakes and failed approaches into Rules, rewrites <code>## Next</code>, adds checks only a person can make to <code>AGENTS-VERIFY.md</code>, fixes the layout table and Commands lines a session added, moved or removed, flags a full review only when a one-line fix can't cover the change, then commits and pushes, opening a PR when the branch is a feature branch or the default branch is protected. It never force-pushes. Then it prints a short summary of what was done, what was updated and what comes next, with a "For you" part listing new checks and open questions. Then it stops. <code>/endsession auto</code> merges a PR that has no issues and deploys to staging or lower, never to production. <code>/endsession checkpoint</code> saves the same handoff mid-session: it commits and pushes, never ships, prints one line and does not stop.</p>
 <ul>
-  <li><b>Hard stop.</b> Anything you pass that looks like a task is written under <code>## Next</code>, not done. The model never invokes it on its own.</li>
-  <li><b>One question round.</b> It asks once, up front, about at most three deletes that would remove a Rule or P1 Next item it can't judge. Clearly stale entries are dropped without asking. It never asks whether to commit, push or run the <code>## Done</code> steps: typing it is the yes, even where a project Rule asks for a yes before each merge. The timed auto end is not typed, so it never merges or deploys.</li>
+  <li><b>Hard stop.</b> Anything you pass that looks like a task is written to <code>AGENTS-BACKLOG.md</code>, not done. The model never invokes it on its own.</li>
+  <li><b>Few questions.</b> It asks only before dropping a Rule it cannot judge. Clearly stale entries are dropped without asking. It never asks whether to commit, push or run the <code>## Done</code> steps: typing it is the yes, even where a project Rule asks for a yes before each merge. The timed auto end is not typed, so it never deploys to production and obeys a project Rule that asks for a yes first.</li>
   <li><b>One memory.</b> In Claude Code, project <code>feedback</code> and <code>project</code> entries from built-in auto memory are moved into Rules or Next, then deleted, so the committed <code>AGENTS.md</code> is the single place lessons live. <code>user</code> and <code>reference</code> memories are left alone.</li>
   <li><b>Light on purpose.</b> Context is largest at the end of a session, so the full <code>AGENTS.md</code> review waits for the next session's fresh, cheap context. For anything bigger than a one-line fix, <code>/endsession</code> only leaves a <code>&lt;!-- lean-and-mean: review --&gt;</code> flag. The pass commits its own edit.</li>
   <li><b>Definition of done.</b> <code>AGENTS.md</code> has a <code>## Done</code> section listing what finished means for this project, with exact commands: say, merge the PR with <code>gh pr merge --squash --delete-branch</code>, then <code>make deploy-staging</code>. It defaults to committed and pushed. When the session's work is complete (what you asked is finished, the project's tests pass, no open question), <code>/endsession</code> runs those steps in order after pushing, then deletes local branches already merged into the default branch with <code>git branch -d</code>. Otherwise, or when a step fails, <code>## Next</code> opens with <code>Not done: &lt;what remains&gt; — &lt;why&gt;</code>, and the next session start offers to ship those items before your first task. It only runs commands written in <code>## Done</code> or <code>## Commands</code>, never a deploy it guessed. The Session Status Mod's timed auto end never ships. A blocked step's summary names the <code>permissions.allow</code> entry that would let it run.</li>
-  <li><b>No notes-only PRs left open.</b> When the default branch is protected, the notes commit goes onto a PR this session worked on that is still open. When there is none, the session PR holds only <code>AGENTS.md</code>, so a typed <code>/endsession</code> merges it at once; the timed auto end leaves it open and <code>## Next</code> opens with <code>Not done: merge PR #N</code>.</li>
+  <li><b>No notes-only PRs left open.</b> When the default branch is protected, the notes commit goes onto a PR this session worked on that is still open. When there is none, the session PR holds only <code>AGENTS.md</code>, so a typed <code>/endsession</code> merges it at once; the timed auto end opens no PR and leaves the notes commit local, to ride with the next push.</li>
   <li><b>Safe push.</b> Files that look like secrets (<code>.env</code>, keys, credentials) are never staged; they are named in the summary. A push behind the remote stops without rebasing. Any other push failure gets one attempt, then <code>Unpushed: &lt;branch&gt; — &lt;reason&gt;</code> becomes the first line of <code>## Next</code>.</li>
 </ul>
 
@@ -69,10 +68,11 @@
   <tr><th>Condition</th><th>What it prints</th></tr>
   <tr><td>Block missing from <code>AGENTS.md</code></td><td>The block itself, so the mode is active anyway, plus a nudge to run <code>/lean-and-mean</code></td></tr>
   <tr><td>Block differs from the plugin's current copy (plugin updated)</td><td rowspan="4">An instruction to run the full <code>/lean-and-mean</code> pass before your first task, then re-read <code>AGENTS.md</code>: the new file replaces the copy the host loaded at start</td></tr>
-  <tr><td><code>AGENTS.md</code> over 250 lines</td></tr>
+  <tr><td><code>AGENTS.md</code> over 2,000 words</td></tr>
   <tr><td><code>/endsession</code> left the review flag</td></tr>
   <tr><td>Claude Code: <code>CLAUDE.md</code> is anything but <code>@AGENTS.md</code></td></tr>
   <tr><td><code>## Next</code> opens with <code>Not done:</code></td><td>An instruction to ask you once, naming the items, whether to ship them now per <code>## Done</code></td></tr>
+  <tr><td><code>AGENTS-VERIFY.md</code> has more than 5 entries, or <code>AGENTS-BACKLOG.md</code> more than 15</td><td>One line suggesting <code>/lean-and-mean:triage</code></td></tr>
   <tr><td>Claude Code: <code>~/.claude/statusline.sh</code> missing or its version line old</td><td>A one-line suggestion to run <code>/lean-and-mean:statusline</code></td></tr>
   <tr><td>Anything else</td><td>Nothing</td></tr>
 </table></div>
@@ -90,7 +90,7 @@
   <li><b>Desktop app.</b> The row moves into its own <b>Session</b> pane, which opens when the session starts or the app attaches. If the app has no room for it then, your next prompt places it. The app decides where the pane sits: a plugin pane gets a panel of its own, not a place in the app's session rail. The pane draws the bar as a rounded graphic and lists the session's tasks. Above the bar it names the project folder and the git branch, plus the worktree folder when the session runs in one; then it shows context use against 400K tokens, the autocompact point, whatever the model's window: green under 80%, red after that, when autocompact is near. Each subscription limit the last reply reported (5h, weekly) gets a bar of the same kind: green under 50%, yellow under 75%, orange under 90%, red after that. The context bar is pale up to where it stood at your last prompt and solid for what the reply added, with the growth as <code>+N%</code>; the weekly bar does the same for today's use and shows the time to the next weekly reset in small text below it.</li>
   <li><b>End session button.</b> On desktop it is the pane's primary button, ⏻ End Session. It runs <code>/lean-and-mean:endsession</code>. If the command cannot run, it fills the prompt box with it instead.</li>
   <li><b>Tasks (desktop).</b> The pane mirrors the task list the desktop app shows under the latest message: ✓ done, ● in progress, ○ pending. The mod copies the app's own plan tool calls, so it makes no model calls. The terminal shows its own task list, so the row has none.</li>
-  <li><b>Next sessions (desktop).</b> A brief list of the <code>## Next</code> section of <code>AGENTS.md</code>: each line cut to its first clause, with its P1–P3 priority. The mod reads the file at session start and at the end of each turn, so a rewrite by <code>/endsession</code> shows at once, with no model calls.</li>
+  <li><b>Next sessions (desktop).</b> A brief list of the handoff lines of <code>## Next</code> in <code>AGENTS.md</code>, each cut to its first clause. The backlog with priorities lives in <code>AGENTS-BACKLOG.md</code> and is not shown. The mod reads the file at session start and at the end of each turn, so a rewrite by <code>/endsession</code> shows at once, with no model calls.</li>
   <li><b>Reset.</b> <code>/clear</code> resets the cache timer.</li>
 </ul>
 
@@ -122,7 +122,7 @@
   <figcaption>Five minutes before the cache goes cold, the mod runs <code>/endsession</code> itself. Rules and Next are saved while the context is still cheap to read.</figcaption>
 </figure>
 <ul>
-  <li><b>Auto end.</b> At 55 minutes, the mod runs <code>/lean-and-mean:endsession auto</code>. It commits and pushes, but <code>auto</code> means it never ships. It fires only if no turn is running and you sent a real prompt since the last <code>/endsession</code>. Any <code>/endsession</code>, typed, button or auto, disarms it until your next real prompt.</li>
+  <li><b>Auto end.</b> At 55 minutes, the mod runs <code>/lean-and-mean:endsession auto</code>. It commits and pushes; <code>auto</code> merges a PR that has no issues and deploys to staging or lower, never to production. It fires only if no turn is running and you sent a real prompt since the last <code>/endsession</code>. Any <code>/endsession</code>, typed, button or auto, disarms it until your next real prompt.</li>
   <li><b>Cache Idle.</b> The top line of the mod shows the time since the last reply as a bar and minutes, such as <code>Cache Idle █████░░░░░░░ 21m</code>, in the terminal; the desktop pane draws the same bar as a graphic. The minutes count up and the bar fills as the cache ages; at 60 minutes it reads <i>cold</i>. The time survives a restart or resume of the session; a session with no reply since the plugin loaded shows <i>waiting for a reply</i>. It is green under 30 minutes, yellow under 45, orange under 50, and red after that. While Claude is working on a turn, the bar is full and blue with <b>BUSY</b> in the middle, and the timer does not run; it starts again from 0 when the reply ends.</li>
 </ul>
 
@@ -193,14 +193,14 @@
 
 <h2 id="manual">Install details</h2>
 <p><b>Claude Code.</b> In the app, <code>/plugin marketplace add https://github.com/spinlockdevelopment/lean-and-mean</code> then <code>/plugin install lean-and-mean@lean-and-mean</code> does the same as the shell commands. Restart afterwards: the hook loads only at session start.</p>
-<p><b>Claude Code, manual:</b> copy <code>skills/lean-and-mean/</code> and <code>skills/endsession/</code> into <code>~/.claude/skills/</code>, copy <code>hooks/session-start.sh</code> somewhere, and add the <code>SessionStart</code> entry from <code>hooks/hooks.json</code> to <code>~/.claude/settings.json</code>, pointing at that script. Manual installs get the bare <code>/endsession</code> and <code>/lean-and-mean</code>.</p>
+<p><b>Claude Code, manual:</b> copy <code>skills/lean-and-mean/</code>, <code>skills/endsession/</code> and <code>skills/triage/</code> into <code>~/.claude/skills/</code>, copy <code>hooks/session-start.sh</code> somewhere, and add the <code>SessionStart</code> entry from <code>hooks/hooks.json</code> to <code>~/.claude/settings.json</code>, pointing at that script. Manual installs get the bare <code>/endsession</code>, <code>/lean-and-mean</code> and <code>/triage</code>.</p>
 <p><b>Codex desktop and CLI.</b> Run these commands in a terminal.</p>
 <pre><code>codex plugin marketplace add https://github.com/spinlockdevelopment/lean-and-mean
 codex plugin add lean-and-mean@lean-and-mean</code></pre>
 <p>Reopen Codex and review the SessionStart hook in desktop <b>Settings → Hooks</b> or CLI <code>/hooks</code>. Start a chat at the project root and run <code>$lean-and-mean</code>. Codex loads nested instruction files too. If the root has an <code>AGENTS.override.md</code>, Codex gives it precedence over <code>AGENTS.md</code>. The hook uses a POSIX shell on macOS, Linux, or WSL.</p>
 <p>For a local checkout, pass the absolute path to the repository root to <code>codex plugin marketplace add</code>, then run the same plugin add command. For a Git marketplace, run <code>codex plugin marketplace upgrade lean-and-mean</code> to refresh it, then reopen Codex. See <a href="https://learn.chatgpt.com/docs/cli/reference#codex-plugin-marketplace">Codex CLI reference</a>.</p>
-<p>Run <code>$endsession</code> for a manual wrap-up. On macOS, <a href="extras.html#codex-companion">Codex Companion</a> adds an optional floating panel with an activity-based cache estimate and an End Session button.</p>
-<p><b>Codex without plugin support:</b> copy both skill folders into <code>~/.agents/skills/</code> and run <code>$lean-and-mean</code> yourself. The mode persists, but there is no automatic session-start review.</p>
+<p>Run <code>$endsession</code> for a manual wrap-up and <code>$triage</code> to clear the verify list. On macOS, <a href="extras.html#codex-companion">Codex Companion</a> adds an optional floating panel with an activity-based cache estimate and an End Session button.</p>
+<p><b>Codex without plugin support:</b> copy the skill folders into <code>~/.agents/skills/</code> and run <code>$lean-and-mean</code> yourself. The mode persists, but there is no automatic session-start review.</p>
 <p><b>Turning it off.</b> Disable the plugin <b>and</b> delete the Operating Mode block. Disabling alone leaves the rules active; deleting alone lets the hook suggest setup again.</p>
 
 <footer><a href="./">← Back to overview</a> · Spinlock Development</footer>

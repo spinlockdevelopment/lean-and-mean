@@ -1,0 +1,6 @@
+interface:
+  display_name: "Triage"
+  short_description: "Clear pending checks and prune the backlog"
+  default_prompt: "Use $triage to clear AGENTS-VERIFY.md and prune AGENTS-BACKLOG.md."
+policy:
+  allow_implicit_invocation: false

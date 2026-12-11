@@ -55,7 +55,8 @@ class SessionStart(unittest.TestCase):
             ('# Project\n', 'Not in'),
             (self.block + '\n## Rules\n', ''),
             (self.block.replace('Lean and mean.', 'Old mode.') + '\n## Rules\n', 'out of date'),
-            (self.block + '\n## Rules\n' + 'line\n' * 251, 'over the 250 cap'),
+            (self.block + '\n## Rules\n' + 'line\n' * 400, ''),
+            (self.block + '\n## Rules\n' + 'word ' * 2001, 'over the 2000 cap'),
             (self.block + '\n## Rules\n<!-- lean-and-mean: review -->\n', 'flagged a review'),
             (self.block + '\n## Next\nNot done: merge PR #7 — auto close\n- P1 — x\n', 'opens with "Not done:"'),
             (self.block + '\n## Next\nUnpushed: main — 403\nNot done: merge PR #7\n', 'opens with "Not done:"'),
@@ -131,6 +132,34 @@ class SessionStart(unittest.TestCase):
         (self.project / 'CLAUDE.md').write_text('@AGENTS.md\n')
         self.assertIn('Operating Mode block is out of date', self.run_hook('claude'))
         self.assertIn('Operating Mode block is out of date', self.run_hook('codex'))
+
+    def test_5_24_project_gets_the_pass(self):
+        # 5.24.0 layout: ladder block, backlog bullets and user checks under Next, few lines but many words.
+        old = (ROOT / 'tests/fixtures/block-5.24.0.md').read_text()
+        (self.project / 'AGENTS.md').write_text(
+            old + '\n## Rules\n- ' + 'story ' * 2000 + '2026-12-01\n\n## Next\nShip.\n- P1 — check the pane\n- P3 — confirm: define ## Done\n')
+        (self.project / 'CLAUDE.md').write_text('@AGENTS.md\n')
+        for host in ('claude', 'codex'):
+            output = self.run_hook(host)
+            self.assertIn('Operating Mode block is out of date', output)
+            self.assertIn('over the 2000 cap', output)
+            self.assertNotIn('triage', output)
+
+    def test_triage_nudge(self):
+        (self.project / 'AGENTS.md').write_text(self.block)
+        (self.project / 'CLAUDE.md').write_text('@AGENTS.md\n')
+        verify, backlog = self.project / 'AGENTS-VERIFY.md', self.project / 'AGENTS-BACKLOG.md'
+        verify.write_text('# Verify\n' + '- check — abc1234\n' * 5)
+        backlog.write_text('- P2 — item\n' * 15)
+        self.assertEqual(self.run_hook('claude'), '')
+        verify.write_text('- check — abc1234\n' * 6)
+        self.assertIn('6 checks wait in AGENTS-VERIFY.md and 15 items', self.run_hook('claude'))
+        self.assertIn('/lean-and-mean:triage', self.run_hook('claude'))
+        self.assertIn('($triage)', self.run_hook('codex'))
+        verify.unlink()
+        self.assertEqual(self.run_hook('claude'), '')
+        backlog.write_text('- P2 — item\n' * 16)
+        self.assertIn('0 checks wait in AGENTS-VERIFY.md and 16 items', self.run_hook('claude'))
 
 
 if __name__ == '__main__':
