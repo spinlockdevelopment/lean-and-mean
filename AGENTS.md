@@ -43,7 +43,7 @@ for a person and later work sit in unloaded side files. `/endsession`
 checkpoints (Rules, Next, commit, push, PR if needed), ships when the Goal is
 met, then hard-stops. Full AGENTS.md review runs at next session start when
 the hook says it is due.
-v6.0.0 (draft on branch `6.0.0-draft`), packaged for Codex with a portable manifest and repo marketplace.
+v6.0.0, packaged for Codex with a portable manifest and repo marketplace.
 - POSIX sh (one hook), Markdown skills, JSON manifests, one TSX function-hooks module (Claude only). Python stdlib tests for the hook; `claude plugin test` for the module.
 - Version bump in the portable manifest and three legacy manifests together. Breaking behavior → major.
 - Hook stays POSIX sh, under 35 lines, zero output in the common case.
