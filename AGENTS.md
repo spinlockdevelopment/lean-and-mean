@@ -89,7 +89,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 | `hooks/hooks.json` | Claude hook and TSX Session Status Mod |
 | `hooks/codex.json`, `plugin.json`, `.agents/plugins/marketplace.json` | Codex-only SessionStart hook, portable manifest, repo marketplace |
 | `docs/index.html` | GitHub Pages overview; GitHub link in top bar, raw SKILL.md links, inline links into `guide.html` |
-| `docs/guide.html` | Pages deep dive: YAGNI by judgment, AGENTS.md, /endsession, hook, cost note, Session Status Mod, Explainer Agent, install details |
+| `docs/guide.html` | Pages deep dive: YAGNI by judgment, AGENTS.md, Goal loop, /endsession modes, triage, hook, cost note, Session Status Mod, Explainer Agent, install details |
 | `docs/md.html` | Renders the skill Markdown from `main` (marked via cdnjs); `?f=` picks from a fixed list |
 | `docs/extras.html` | Pages extras: status line, Explainer Agent, typesafe-ai; README and index link it in one line |
 | `docs/style.css` | Shared Pages styles |

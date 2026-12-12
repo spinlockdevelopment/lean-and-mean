@@ -69,7 +69,7 @@
 <div class="grid">
   <div class="card"><h3>Minimal code</h3><p>YAGNI: the smallest change that works. Leave out what nobody asked for; new code comes last. <a href="guide.html#yagni">YAGNI by judgment</a>.</p></div>
   <div class="card"><h3>Rules that stick</h3><p>Every correction becomes one short line under <code>## Rules</code>. The file loads every session, so the mistake does not repeat. <a href="guide.html#agents">How AGENTS.md is kept</a>.</p></div>
-  <div class="card"><h3>Clean handoffs</h3><p><code>/endsession</code> saves Rules and rewrites <code>## Next</code> as a short handoff. Then it commits, pushes and stops. A <code>## Goal</code> with a check command says when the work is done.</p></div>
+  <div class="card"><h3>Clean handoffs</h3><p><code>/endsession</code> saves Rules and rewrites <code>## Next</code> as a short handoff. Then it commits, pushes and stops. A <code>## Goal</code> with a check command says when the work is done. <a href="guide.html#goal">The Goal loop</a>.</p></div>
   <div class="card"><h3>Short answers</h3><p>The answer comes first, with no filler. Sentences are concise and active, broadly following ASD-STE100. A diagram or a page when that explains better.</p></div>
 </div>
 
@@ -78,10 +78,12 @@
   <tr><th>Command</th><th>Effect</th></tr>
   <tr><td><code>/lean-and-mean:lean-and-mean</code></td><td>Create or review <code>AGENTS.md</code>. It refreshes the block, reorders sections, checks commands and paths, and prunes stale lines. Safe to rerun. The hook usually asks for it.</td></tr>
   <tr><td><code>/lean-and-mean:lean-and-mean debt</code></td><td>List every <code>// lean:</code> shortcut and its upgrade path. Changes nothing.</td></tr>
-  <tr><td><code>/lean-and-mean:triage</code></td><td>Clear <code>AGENTS-VERIFY.md</code> (checks only you can make) one at a time, then prune <code>AGENTS-BACKLOG.md</code>. You invoke it.</td></tr>
+  <tr><td><code>/lean-and-mean:triage</code></td><td>Clear <code>AGENTS-VERIFY.md</code> (checks only you can make) one at a time with Pass, Fail, Skip or Drop, then prune <code>AGENTS-BACKLOG.md</code>. You invoke it. <a href="guide.html#triage">Details</a>.</td></tr>
   <tr><td><code>/lean-and-mean:endsession</code></td><td>Save Rules and Next, commit, push, then stop. When the work meets <code>## Done</code>, it also runs those steps, such as a merge or a deploy. When it does not, Next says what remains. <a href="guide.html#endsession">Details</a>.</td></tr>
+  <tr><td><code>/lean-and-mean:endsession checkpoint</code></td><td>Save the same handoff mid-session, before <code>/clear</code> or a long step. It commits and pushes, ships nothing and does not stop.</td></tr>
+  <tr><td><code>/lean-and-mean:endsession auto</code></td><td>The Session Status Mod's timed close. It merges a PR that has no issues and deploys to staging or lower, never to production.</td></tr>
 </table></div>
-<p>Codex uses <code>$lean-and-mean</code>, <code>$endsession</code> and <code>$triage</code>. A manual install gives the bare <code>/lean-and-mean</code> and <code>/endsession</code>.</p>
+<p>Codex uses <code>$lean-and-mean</code>, <code>$endsession</code> and <code>$triage</code>. A manual install gives the bare <code>/lean-and-mean</code>, <code>/endsession</code> and <code>/triage</code>.</p>
 
 <h2>The session-start hook</h2>
 <p>A short shell script runs when a session starts. It checks <code>AGENTS.md</code> and prints nothing when all is well:</p>
@@ -89,6 +91,7 @@
   <li><b>No block in <code>AGENTS.md</code>.</b> It loads the block for this session and suggests the create pass.</li>
   <li><b>The file needs a tidy.</b> The block is older than the plugin, the file is over 2,000 words, <code>/endsession</code> flagged a review, or <code>CLAUDE.md</code> is not the <code>@AGENTS.md</code> stub. The assistant runs the full pass first, reloads the new file in place of the copy loaded at start, then does your task.</li>
   <li><b>Last session left work unshipped.</b> <code>## Next</code> opens with <code>Not done:</code>, so the assistant first asks whether to ship it.</li>
+  <li><b>The side files are long.</b> <code>AGENTS-VERIFY.md</code> has more than 5 checks or <code>AGENTS-BACKLOG.md</code> more than 15 items, so the assistant suggests <code>/lean-and-mean:triage</code>.</li>
 </ul>
 <p>The tidy runs at session start because the context is small then, so it is cheap. <a href="guide.html#hook">Every hook condition</a>.</p>
 

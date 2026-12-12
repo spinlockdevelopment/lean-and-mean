@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>lean-and-mean guide</title>
-<meta name="description" content="lean-and-mean guide: /endsession, the session-start hook, YAGNI by judgment, the Goal loop, AGENTS.md upkeep, the cost model, the Session Status Mod and its cold-cache question, the Explainer Agent, and install details.">
+<meta name="description" content="lean-and-mean guide: /endsession, the session-start hook, YAGNI by judgment, the Goal loop, AGENTS.md upkeep, triage of the verify list and backlog, the cost model, the Session Status Mod and its cold-cache question, the Explainer Agent, and install details.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,7 +20,7 @@
   <p class="lede">How the code rules, <code>AGENTS.md</code>, the session handoff and the hook work. Then the Session Status Mod and the Explainer Agent. Utilities are on the <a href="extras.html">extras page</a>.</p>
 </header>
 
-<p>On this page: <a href="#yagni">YAGNI by judgment</a> · <a href="#agents">AGENTS.md</a> · <a href="#endsession">/endsession</a> · <a href="#hook">The session-start hook</a> · <a href="#cost">Why sessions should be short</a> · <a href="#band">Session Status Mod</a> · <a href="#explainer">Explainer Agent</a> · <a href="#manual">Install details</a> · <a href="extras.html">Extras</a></p>
+<p>On this page: <a href="#yagni">YAGNI by judgment</a> · <a href="#agents">AGENTS.md</a> · <a href="#goal">The Goal loop</a> · <a href="#endsession">/endsession</a> · <a href="#triage">Triage</a> · <a href="#hook">The session-start hook</a> · <a href="#cost">Why sessions should be short</a> · <a href="#band">Session Status Mod</a> · <a href="#explainer">Explainer Agent</a> · <a href="#manual">Install details</a> · <a href="extras.html">Extras</a></p>
 
 <h2 id="yagni">YAGNI by judgment</h2>
 <p>YAGNI means "you aren't gonna need it". The block gives the assistant one paragraph of judgment, not a fixed order of steps:</p>
@@ -44,23 +44,61 @@
 <ul>
   <li><b>Rules.</b> Each correction becomes one line of about 25 words: an imperative, when it applies, one reason. No story, names, PR numbers or dates. The budget is 400 words; over budget the weakest Rule is dropped, never merged. Machine and host facts are not Rules: the skill writes them once under <code>## Machine facts</code> in the user-level file (<code>~/.claude/CLAUDE.md</code> or <code>~/.codex/AGENTS.md</code>) and names each added line. Rules for one area move to <code>agents-&lt;area&gt;.md</code>.</li>
   <li><b>Next.</b> <code>## Next</code> is the handoff: under 150 words, rewritten from scratch at every <code>/endsession</code>. No backlog, checklist or questions. History stays in <code>git log</code>.</li>
-  <li><b>Goal.</b> An optional <code>## Goal</code> holds one or two sentences plus <code>Check: &lt;command that exits 0&gt;</code>. When the Goal is met, <code>/endsession</code> ships per <code>## Done</code> and deletes the Goal. Each session reads <code>## Next</code>, works toward the Goal and closes with <code>/endsession</code>; the next session starts on a fresh context from Next. The check is the stop condition, for a person or for a loop runner.</li>
-  <li><b>Side files.</b> The host does not load them. <code>AGENTS-VERIFY.md</code> lists checks only a person can make, one line each with the commit hash. <code>AGENTS-BACKLOG.md</code> lists later work, <code>- P1 —</code> to <code>- P3 —</code>. <code>/lean-and-mean:triage</code> (Codex <code>$triage</code>) clears them: it first drops entries whose code was replaced and runs any check a command can make. Then it asks Pass, Fail, Skip or Drop for each remaining check, one at a time, and prunes the backlog. You invoke it; the session-start hook suggests it when the verify list passes 5 entries or the backlog passes 15.</li>
+  <li><b>Goal.</b> An optional <code>## Goal</code> says what done means, with a command that proves it. See <a href="#goal">the Goal loop</a>.</li>
+  <li><b>Side files.</b> The host does not load them. <code>AGENTS-VERIFY.md</code> lists checks only a person can make, one line each with the commit hash. <code>AGENTS-BACKLOG.md</code> lists later work, <code>- P1 —</code> to <code>- P3 —</code>; an open decision is an item that starts <code>Decide:</code>. Each file is created when first needed and deleted when empty. <a href="#triage">Triage</a> clears them.</li>
   <li><b>Fixed layout.</b> Operating Mode, Project &amp; Stack, Commands, Architecture &amp; Layout, Done, Goal, Rules, Next, Notes &amp; Pointers, always in that order. A sub-project can keep its own <code>AGENTS.md</code> in the same layout.</li>
   <li><b>2,000-word cap.</b> The file is resent on every request. Overflow moves to linked <code>agents-&lt;category&gt;.md</code> files.</li>
 </ul>
 
+<h2 id="goal">The Goal loop</h2>
+<p>Work that outlasts one session gets a <code>## Goal</code>: one or two sentences, plus a command that exits 0 when the work is achieved. You set it, or the assistant writes it from your request and you confirm it. There is one Goal at a time.</p>
+<pre class="mock" aria-label="Goal section example"><code>## Goal
+The admin page exports orders as CSV, with one row per order line.
+Check: `npm test -- export`</code></pre>
+<ul>
+  <li><b>Each session</b> reads <code>## Next</code>, works toward the Goal and closes with <code>/endsession</code>. The next session starts on a fresh context from Next.</li>
+  <li><b>The check is the stop condition</b>, for a person or for a loop runner. <code>/endsession</code> runs it once. When it passes, the tests pass and no question is open, <code>/endsession</code> ships per <code>## Done</code> and deletes the Goal.</li>
+  <li><b>No machine check?</b> Write <code>Check: none</code>. Then you say when the Goal is met.</li>
+  <li><b>No Goal?</b> The session is complete when what you asked in it is finished.</li>
+</ul>
+
 <h2 id="endsession">/endsession</h2>
-<p>The last message of a session. It turns this session's mistakes and failed approaches into Rules, rewrites <code>## Next</code>, adds checks only a person can make to <code>AGENTS-VERIFY.md</code>, fixes the layout table and Commands lines a session added, moved or removed, flags a full review only when a one-line fix can't cover the change, then commits and pushes, opening a PR when the branch is a feature branch or the default branch is protected. It never force-pushes. Then it prints a short summary of what was done, what was updated and what comes next, with a "For you" part listing new checks and open questions. Then it stops. <code>/endsession auto</code> merges a PR that has no issues and deploys to staging or lower, never to production. <code>/endsession checkpoint</code> saves the same handoff mid-session: it commits and pushes, never ships, prints one line and does not stop.</p>
+<p>The last message of a session. It turns this session's mistakes and failed approaches into Rules, rewrites <code>## Next</code>, adds checks only a person can make to <code>AGENTS-VERIFY.md</code>, fixes the layout table and Commands lines a session added, moved or removed, flags a full review only when a one-line fix can't cover the change, then commits and pushes, opening a PR when the branch is a feature branch or the default branch is protected. It never force-pushes. Then it prints a short summary of what was done, what was updated and what comes next, with a "For you" part listing new checks and open questions. Then it stops.</p>
+<p>It runs in three modes. All three write the handoff, commit and push:</p>
+<div class="table-wrap"><table>
+  <tr><th>Command</th><th>Ships <code>## Done</code></th><th>Then</th></tr>
+  <tr><td><code>/lean-and-mean:endsession</code><br>typed, or the End session button</td><td>Every step, when the work is complete</td><td>Prints the summary and stops</td></tr>
+  <tr><td><code>/lean-and-mean:endsession auto</code><br>the <a href="#band">Session Status Mod</a>'s timed run</td><td>Only the safe steps, in order; it stops at the first step that is not safe</td><td>Prints the summary and stops</td></tr>
+  <tr><td><code>/lean-and-mean:endsession checkpoint</code><br>mid-session, before <code>/clear</code> or a long step</td><td>Never</td><td>Prints <code>Checkpoint &lt;hash&gt;: &lt;next action&gt;</code>; the session goes on</td></tr>
+</table></div>
+<p>Only the plain run can ask a question. For <code>auto</code>, a merge is safe when the PR's checks pass, it has no conflicts, and no project Rule asks for a yes first. A deploy is safe when its <code>## Done</code> line names staging, demo, dev, preview or test; any other deploy counts as production. When <code>auto</code> stops early, <code>## Next</code> opens with <code>Not done: &lt;remaining steps&gt; — needs a typed /endsession</code>. So each deploy line in <code>## Done</code> should name its environment.</p>
 <ul>
   <li><b>Hard stop.</b> Anything you pass that looks like a task is written to <code>AGENTS-BACKLOG.md</code>, not done. The model never invokes it on its own.</li>
   <li><b>Few questions.</b> It asks only before dropping a Rule it cannot judge. Clearly stale entries are dropped without asking. It never asks whether to commit, push or run the <code>## Done</code> steps: typing it is the yes, even where a project Rule asks for a yes before each merge. The timed auto end is not typed, so it never deploys to production and obeys a project Rule that asks for a yes first.</li>
   <li><b>One memory.</b> In Claude Code, project <code>feedback</code> and <code>project</code> entries from built-in auto memory are moved into Rules or Next, then deleted, so the committed <code>AGENTS.md</code> is the single place lessons live. <code>user</code> and <code>reference</code> memories are left alone.</li>
   <li><b>Light on purpose.</b> Context is largest at the end of a session, so the full <code>AGENTS.md</code> review waits for the next session's fresh, cheap context. For anything bigger than a one-line fix, <code>/endsession</code> only leaves a <code>&lt;!-- lean-and-mean: review --&gt;</code> flag. The pass commits its own edit.</li>
-  <li><b>Definition of done.</b> <code>AGENTS.md</code> has a <code>## Done</code> section listing what finished means for this project, with exact commands: say, merge the PR with <code>gh pr merge --squash --delete-branch</code>, then <code>make deploy-staging</code>. It defaults to committed and pushed. When the session's work is complete (what you asked is finished, the project's tests pass, no open question), <code>/endsession</code> runs those steps in order after pushing, then deletes local branches already merged into the default branch with <code>git branch -d</code>. Otherwise, or when a step fails, <code>## Next</code> opens with <code>Not done: &lt;what remains&gt; — &lt;why&gt;</code>, and the next session start offers to ship those items before your first task. It only runs commands written in <code>## Done</code> or <code>## Commands</code>, never a deploy it guessed. The Session Status Mod's timed auto end never ships. A blocked step's summary names the <code>permissions.allow</code> entry that would let it run.</li>
+  <li><b>Definition of done.</b> <code>AGENTS.md</code> has a <code>## Done</code> section listing what finished means for this project, with exact commands: say, merge the PR with <code>gh pr merge --squash --delete-branch</code>, then <code>make deploy-staging</code>. It defaults to committed and pushed. When the session's work is complete (what you asked is finished, the project's tests pass, no open question), <code>/endsession</code> runs those steps in order after pushing, then deletes local branches already merged into the default branch with <code>git branch -d</code>. Otherwise, or when a step fails, <code>## Next</code> opens with <code>Not done: &lt;what remains&gt; — &lt;why&gt;</code>, and the next session start offers to ship those items before your first task. It only runs commands written in <code>## Done</code> or <code>## Commands</code>, never a deploy it guessed. The timed auto end runs only the safe steps in the table above. A blocked step's summary names the <code>permissions.allow</code> entry that would let it run.</li>
   <li><b>No notes-only PRs left open.</b> When the default branch is protected, the notes commit goes onto a PR this session worked on that is still open. When there is none, the session PR holds only <code>AGENTS.md</code>, so a typed <code>/endsession</code> merges it at once; the timed auto end opens no PR and leaves the notes commit local, to ride with the next push.</li>
   <li><b>Safe push.</b> Files that look like secrets (<code>.env</code>, keys, credentials) are never staged; they are named in the summary. A push behind the remote stops without rebasing. Any other push failure gets one attempt, then <code>Unpushed: &lt;branch&gt; — &lt;reason&gt;</code> becomes the first line of <code>## Next</code>.</li>
 </ul>
+
+<h2 id="triage">Triage</h2>
+<p><code>AGENTS-VERIFY.md</code> and <code>AGENTS-BACKLOG.md</code> are not loaded by the host, so they grow unseen. <code>/lean-and-mean:triage</code> (Codex <code>$triage</code>) empties them with you. Only you invoke it. The session-start hook suggests it when the verify list passes 5 entries or the backlog passes 15, and the <code>/endsession</code> summary gives both counts.</p>
+<p><b>Verify list.</b> It takes the oldest entry first and decides what it can without you:</p>
+<ul>
+  <li><b>Code replaced since the entry's commit.</b> It deletes the entry and says why in three words.</li>
+  <li><b>A command or test can make the check.</b> It runs it. A pass deletes the entry, and a check worth keeping becomes a test. A failure counts as a Fail below.</li>
+  <li><b>Only a person can check.</b> It says what to do and what you should see, then asks, one entry per question:</li>
+</ul>
+<div class="table-wrap"><table>
+  <tr><th>Your answer</th><th>Effect</th></tr>
+  <tr><td><b>Pass</b></td><td>The entry is deleted.</td></tr>
+  <tr><td><b>Fail</b></td><td>The entry is deleted and you say in one line what you saw. That becomes the next action in <code>## Next</code> when you want it fixed now, or a <code>- P1 —</code> line in the backlog.</td></tr>
+  <tr><td><b>Skip</b></td><td>The entry stays. After three skips in a row it stops asking.</td></tr>
+  <tr><td><b>Drop</b></td><td>The entry is deleted, unchecked.</td></tr>
+</table></div>
+<p><b>Backlog.</b> It deletes, without asking, every item that the code or <code>git log</code> shows is done. It prints the rest as a numbered list and marks the items that look stale, each with the reason. Then it asks once which numbers to drop and which to re-rank. It never drops an unmarked item you did not name.</p>
+<p><b>Close.</b> A file left with no entries is deleted, with its pointer in Notes &amp; Pointers. Triage commits only these files and never pushes. It reports one line, such as <code>Verify 7 → 1. Backlog 18 → 11.</code>, then carries on with your next request.</p>
 
 <h2 id="hook">The session-start hook</h2>
 <p>One short POSIX shell script runs when a session starts. Once the <code>## Operating Mode</code> block is in <code>AGENTS.md</code>, the mode needs no hook, flag or per-turn reminder: the host loads the file natively. The hook only covers the gaps:</p>
@@ -77,6 +115,7 @@
   <tr><td>Anything else</td><td>Nothing</td></tr>
 </table></div>
 <p>The pass runs at session start, not in <code>/endsession</code>, because the context is small then and each call is cheap. The <code>CLAUDE.md</code> check is also the upgrade path: a 3.x project kept its block in <code>CLAUDE.md</code>, so the pass merges that file into <code>AGENTS.md</code> and writes the one-line stub. Anything added to <code>CLAUDE.md</code> later moves over the same way. A <code>CLAUDE.local.md</code> keeps working alongside the stub.</p>
+<p>A 5.x project upgrades the same way. Its block is out of date, so the first session runs the pass. The pass sorts the old <code>## Next</code> list into the handoff, <code>AGENTS-VERIFY.md</code> and <code>AGENTS-BACKLOG.md</code> without dropping an open item, rewrites each Rule to one line, and moves machine facts to the user-level file.</p>
 
 <h2 id="cost">Why sessions should be short</h2>
 <p>Every tool call resends the whole context, so cost scales with requests × context size. In the maintainer's logs (63 sessions, Sept–Oct 2026, API list prices), a request over 400K context cost 4× one under 100K, and a resume after the one-hour cache expired cost a median 4.5× a fresh start. <code>/endsession</code> writes the handoff for a median $0.27. So end at task boundaries and before breaks.</p>

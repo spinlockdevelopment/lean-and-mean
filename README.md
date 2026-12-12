@@ -75,8 +75,8 @@ Local checkouts, manual installs, and Codex notes:
 | Session Status Mod | — | Cache Idle bar (minutes since the last reply) and End session button (a Session pane on desktop with project, branch, context and 5h/weekly limit bars (growth since the last prompt and today in a darker shade, time to the weekly reset), the task list, and a brief Next sessions list of the `## Next` handoff lines), auto `/endsession` with 5 minutes of cache left, a Rehydrate / Clear first / Cancel question when the cache has gone cold. Off in `/config`. [Details](https://spinlockdevelopment.github.io/lean-and-mean/guide.html#band) |
 | `@agent-lean-and-mean:explainer` | — | Explainer Agent: local `.pages/<slug>.html` page, written as short Markdown and rendered by the [explainer kit](https://spinlockdevelopment.github.io/lean-and-mean/explainer/) |
 
-A manual install into `~/.claude/skills/` gives the bare `/lean-and-mean` and
-`/endsession`.
+A manual install into `~/.claude/skills/` gives the bare `/lean-and-mean`,
+`/endsession` and `/triage`.
 
 Extras (`/lean-and-mean:statusline`, `/lean-and-mean:typesafe-ai`): [extras](https://spinlockdevelopment.github.io/lean-and-mean/extras.html).
 
