@@ -29,5 +29,8 @@ user's request, with its check, and tell them. Rules are binding in their
 area. A correction or failed approach that would recur becomes one Rule
 line. A check only a person can make goes to `AGENTS-VERIFY.md`, later work
 to `AGENTS-BACKLOG.md`; neither file is loaded, so read them only when the
-task needs them. `/endsession` checkpoints (Rules, Next, commit, push) and
-ships per `## Done` when the Goal is met. History is `git log`.
+task needs them. Before each commit, checkpoint: bring `## Next` and the
+Rules up to date and commit this file with the work, so a session that ends
+without `/endsession` loses nothing. `/endsession` closes the session
+(final Rules and Next, commit, push) and ships per `## Done` when the Goal
+is met. History is `git log`.

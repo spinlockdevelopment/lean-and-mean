@@ -75,7 +75,7 @@ Table cells `yes`, `no`, `partial` render as colored marks.
   express it; color it with `currentColor` and classes `fill-surface`,
   `fill-accent`, `stroke-line`, `stroke-accent`.
 - State only facts the caller gave or you read in the project; cite paths.
-  Re-read the source line before writing each fact. Stay on the topic.
+  Stay on the topic.
 - Footer date is the caller's date. Never invent a timestamp.
 - Write `.pages/.gitignore` containing `*`.
 

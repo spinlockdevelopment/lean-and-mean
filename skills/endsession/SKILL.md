@@ -41,9 +41,9 @@ from the code, git, or this session, and you cannot tell whether it still
 matters: max 3, in one batch before any file is written. Clearly stale → drop
 without asking. Never ask whether to commit, push, or run the `## Done` items:
 a typed `/endsession` is the yes, including for a project Rule that wants a
-yes before each merge or deploy. `auto` and `checkpoint` are not typed: they
-ask nothing, `checkpoint` never merges or deploys, and `auto` never deploys
-to production and obeys a project Rule that wants a yes first.
+yes before each merge or deploy. `auto` and `checkpoint` ask nothing and are
+not a yes: `checkpoint` never merges or deploys, and `auto` never deploys to
+production and obeys a project Rule that wants a yes first.
 
 ## Pass
 
@@ -97,7 +97,9 @@ to production and obeys a project Rule that wants a yes first.
    `<!-- lean-and-mean: review -->` as the last line of the context file, once
    (skip if already there). The next session start runs the full pass and
    removes it. Do not do that pass now.
-8. **Commit** — not a git repo or nothing changed → skip. Otherwise stage the
+8. **Commit** — not a git repo or nothing changed → skip. The block has
+   each commit of the session carry a checkpoint, so this is often the
+   context file alone; work still uncommitted goes in too. Stage the
    session's changes plus the context file and its side files
    (`AGENTS-VERIFY.md`, `AGENTS-BACKLOG.md`) and commit, after the edits above.
    Full-English message in the project's commit format. Never stage files that

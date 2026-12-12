@@ -69,7 +69,7 @@
 <div class="grid">
   <div class="card"><h3>Minimal code</h3><p>YAGNI: the smallest change that works. Leave out what nobody asked for; new code comes last. <a href="guide.html#yagni">YAGNI by judgment</a>.</p></div>
   <div class="card"><h3>Rules that stick</h3><p>Every correction becomes one short line under <code>## Rules</code>. The file loads every session, so the mistake does not repeat. <a href="guide.html#agents">How AGENTS.md is kept</a>.</p></div>
-  <div class="card"><h3>Clean handoffs</h3><p><code>/endsession</code> saves Rules and rewrites <code>## Next</code> as a short handoff. Then it commits, pushes and stops. A <code>## Goal</code> with a check command says when the work is done. <a href="guide.html#goal">The Goal loop</a>.</p></div>
+  <div class="card"><h3>Clean handoffs</h3><p>Each commit carries a current <code>## Next</code>. <code>/endsession</code> saves Rules and rewrites Next as a short handoff. Then it commits, pushes and stops. A <code>## Goal</code> with a check command says when the work is done. <a href="guide.html#goal">The Goal loop</a>.</p></div>
   <div class="card"><h3>Short answers</h3><p>The answer comes first, with no filler. Sentences are concise and active, broadly following ASD-STE100. A diagram or a page when that explains better.</p></div>
 </div>
 

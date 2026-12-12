@@ -11,8 +11,7 @@ license: MIT
 
 Senior dev, few words, minimal code. The mode is the `## Operating Mode`
 block in `operating-mode.md` (next to this file). It lives in the project's
-context file, which the host loads natively — no hook, no flag, no per-turn
-reinforcement. The SessionStart hook is silent unless the block is missing
+context file, which the host loads natively. The SessionStart hook is silent unless the block is missing
 or the pass below is due.
 
 Off: disable the plugin and remove its Operating Mode block from the context
@@ -171,7 +170,8 @@ never merge. Machine and host facts go in the user-level file, not here.
 
 ## Next
 <where the work stands, the next action, and what blocks it>
-The handoff, rewritten from scratch at every `/endsession`. No backlog, no
+The handoff, kept current at each commit and rewritten from scratch at
+every `/endsession`. No backlog, no
 checklist, no questions. First line `Not done: …` or `Unpushed: …` when
 `/endsession` says so.
 

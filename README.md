@@ -18,7 +18,7 @@ learned back into that file, commits, pushes, then stops.
   Never cut input validation, data-loss handling, security, or accessibility.
 - **Memory.** Each correction becomes one binding line under `## Rules` (about
   25 words, no story), so it does not happen twice. `## Next` is a short
-  handoff, rewritten at every `/endsession`. Checks only a person can make go
+  handoff, kept current at each commit and rewritten at every `/endsession`. Checks only a person can make go
   to `AGENTS-VERIFY.md`, later work to `AGENTS-BACKLOG.md`; the host does not
   load either.
 - **Loop.** An optional `## Goal` (one or two sentences plus `Check: <command

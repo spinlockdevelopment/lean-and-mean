@@ -31,8 +31,11 @@ user's request, with its check, and tell them. Rules are binding in their
 area. A correction or failed approach that would recur becomes one Rule
 line. A check only a person can make goes to `AGENTS-VERIFY.md`, later work
 to `AGENTS-BACKLOG.md`; neither file is loaded, so read them only when the
-task needs them. `/endsession` checkpoints (Rules, Next, commit, push) and
-ships per `## Done` when the Goal is met. History is `git log`.
+task needs them. Before each commit, checkpoint: bring `## Next` and the
+Rules up to date and commit this file with the work, so a session that ends
+without `/endsession` loses nothing. `/endsession` closes the session
+(final Rules and Next, commit, push) and ships per `## Done` when the Goal
+is met. History is `git log`.
 
 ## Project & Stack
 Claude Code and Codex plugin. Puts a concise-prose + YAGNI operating-mode
@@ -40,10 +43,10 @@ block into a project's AGENTS.md (Claude loads it via a `@AGENTS.md` stub
 CLAUDE.md) so it runs natively. AGENTS.md is the handoff between sessions of
 a loop: `## Goal` with a check command, a short `## Next`, short Rules; checks
 for a person and later work sit in unloaded side files. `/endsession`
-checkpoints (Rules, Next, commit, push, PR if needed), ships when the Goal is
-met, then hard-stops. Full AGENTS.md review runs at next session start when
+closes a session (Rules, Next, commit, push, PR if needed), ships when the Goal is
+met, then hard-stops. The block has the model checkpoint (Next, Rules) before each commit. Full AGENTS.md review runs at next session start when
 the hook says it is due.
-v6.0.0, packaged for Codex with a portable manifest and repo marketplace.
+v6.1.0, packaged for Codex with a portable manifest and repo marketplace.
 - POSIX sh (one hook), Markdown skills, JSON manifests, one TSX function-hooks module (Claude only). Python stdlib tests for the hook; `claude plugin test` for the module.
 - Version bump in the portable manifest and three legacy manifests together. Breaking behavior → major.
 - Hook stays POSIX sh, under 35 lines, zero output in the common case.
@@ -118,7 +121,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Mods, plugin agents and the status line: read [agents-mods.md](agents-mods.md) first.
 
 ## Next
-6.0.0 is released and installed. This file went through the first 6.0.0 review pass: old Next items now sit in AGENTS-VERIFY.md and AGENTS-BACKLOG.md. Next action: run `/lean-and-mean:triage` with the user to clear the checks and prune the backlog, then take the first backlog P1 (make `/endsession` safe on a 5.x-layout file). Nothing blocks it.
+6.1.0 is pushed: the block now has the model checkpoint before each commit, and the Pages guide covers triage, the Goal loop and the `/endsession` modes. Update the installed plugin (command in Rules). Next action: run `/lean-and-mean:triage` with the user to clear the checks and prune the backlog, then take the first backlog P1 (make `/endsession` safe on a 5.x-layout file). Nothing blocks it.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make

@@ -43,7 +43,7 @@
 <p>One file holds the rules, the next task and the project facts. Codex loads it directly; Claude Code loads it through a <code>CLAUDE.md</code> that holds only <code>@AGENTS.md</code>.</p>
 <ul>
   <li><b>Rules.</b> Each correction becomes one line of about 25 words: an imperative, when it applies, one reason. No story, names, PR numbers or dates. The budget is 400 words; over budget the weakest Rule is dropped, never merged. Machine and host facts are not Rules: the skill writes them once under <code>## Machine facts</code> in the user-level file (<code>~/.claude/CLAUDE.md</code> or <code>~/.codex/AGENTS.md</code>) and names each added line. Rules for one area move to <code>agents-&lt;area&gt;.md</code>.</li>
-  <li><b>Next.</b> <code>## Next</code> is the handoff: under 150 words, rewritten from scratch at every <code>/endsession</code>. No backlog, checklist or questions. History stays in <code>git log</code>.</li>
+  <li><b>Next.</b> <code>## Next</code> is the handoff: under 150 words, kept current at each commit and rewritten from scratch at every <code>/endsession</code>. No backlog, checklist or questions. History stays in <code>git log</code>.</li>
   <li><b>Goal.</b> An optional <code>## Goal</code> says what done means, with a command that proves it. See <a href="#goal">the Goal loop</a>.</li>
   <li><b>Side files.</b> The host does not load them. <code>AGENTS-VERIFY.md</code> lists checks only a person can make, one line each with the commit hash. <code>AGENTS-BACKLOG.md</code> lists later work, <code>- P1 —</code> to <code>- P3 —</code>; an open decision is an item that starts <code>Decide:</code>. Each file is created when first needed and deleted when empty. <a href="#triage">Triage</a> clears them.</li>
   <li><b>Fixed layout.</b> Operating Mode, Project &amp; Stack, Commands, Architecture &amp; Layout, Done, Goal, Rules, Next, Notes &amp; Pointers, always in that order. A sub-project can keep its own <code>AGENTS.md</code> in the same layout.</li>
@@ -56,7 +56,7 @@
 The admin page exports orders as CSV, with one row per order line.
 Check: `npm test -- export`</code></pre>
 <ul>
-  <li><b>Each session</b> reads <code>## Next</code>, works toward the Goal and closes with <code>/endsession</code>. The next session starts on a fresh context from Next.</li>
+  <li><b>Each session</b> reads <code>## Next</code>, works toward the Goal, checkpoints <code>## Next</code> and the Rules with each commit, and closes with <code>/endsession</code>. The next session starts on a fresh context from Next.</li>
   <li><b>The check is the stop condition</b>, for a person or for a loop runner. <code>/endsession</code> runs it once. When it passes, the tests pass and no question is open, <code>/endsession</code> ships per <code>## Done</code> and deletes the Goal.</li>
   <li><b>No machine check?</b> Write <code>Check: none</code>. Then you say when the Goal is met.</li>
   <li><b>No Goal?</b> The session is complete when what you asked in it is finished.</li>
@@ -64,6 +64,7 @@ Check: `npm test -- export`</code></pre>
 
 <h2 id="endsession">/endsession</h2>
 <p>The last message of a session. It turns this session's mistakes and failed approaches into Rules, rewrites <code>## Next</code>, adds checks only a person can make to <code>AGENTS-VERIFY.md</code>, fixes the layout table and Commands lines a session added, moved or removed, flags a full review only when a one-line fix can't cover the change, then commits and pushes, opening a PR when the branch is a feature branch or the default branch is protected. It never force-pushes. Then it prints a short summary of what was done, what was updated and what comes next, with a "For you" part listing new checks and open questions. Then it stops.</p>
+<p>The block also has the assistant checkpoint before each commit it makes: it brings <code>## Next</code> and the Rules up to date and commits <code>AGENTS.md</code> with the work. A session that ends without <code>/endsession</code> then loses nothing, and the closing commit is often <code>AGENTS.md</code> alone.</p>
 <p>It runs in three modes. All three write the handoff, commit and push:</p>
 <div class="table-wrap"><table>
   <tr><th>Command</th><th>Ships <code>## Done</code></th><th>Then</th></tr>
