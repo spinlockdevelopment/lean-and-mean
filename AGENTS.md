@@ -121,7 +121,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Mods, plugin agents and the status line: read [agents-mods.md](agents-mods.md) first.
 
 ## Next
-6.1.0 is pushed: the block now has the model checkpoint before each commit, and the Pages guide covers triage, the Goal loop and the `/endsession` modes. Triage ran: one check and 18 backlog items remain. Next action: take the first backlog P1 (make `/endsession` safe on a 5.x-layout file). Nothing blocks it.
+6.1.0 is released and installed: the block has the model checkpoint `## Next` and the Rules before each commit, and the Pages guide covers triage, the Goal loop and the `/endsession` modes. Next action: run `/lean-and-mean:triage` with the user to clear the checks and prune the backlog, then take the first backlog P1 (make `/endsession` safe on a 5.x-layout file). Nothing blocks it.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
