@@ -126,9 +126,10 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Change a hook check in `skills/dashboard/dashboard.py` too. `tests/test_dashboard.py` runs the hook on the same fixtures and fails on drift.
 
 ## Next
-6.4.0 adds `/lean-and-mean:cleanup` (delete merged branches and worktrees, plan the unmerged ones), trialed twice in a scratch repo. Next action: `claude plugin update lean-and-mean@lean-and-mean`, then run cleanup in a real project with worktrees (crousevfd); after that, the first backlog P1 (make `/endsession` safe on a 5.x-layout file).
+6.4.0 (`/lean-and-mean:cleanup`) is released on main; the installed plugin is 6.3.0. Next action: `claude plugin update lean-and-mean@lean-and-mean`, restart, then run `/lean-and-mean:cleanup` in crousevfd (two unmerged branches) as its first real run and fix what is unclear. After that, the first backlog P1 (make `/endsession` safe on a 5.x-layout file).
 
 ## Notes & Pointers
+- [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
 - [AGENTS-BACKLOG.md](AGENTS-BACKLOG.md) — later work, P1 to P3
 - [agents-mods.md](agents-mods.md) — Session Status Mod detail and mod-writing rules
 - [agents-research.md](agents-research.md) — usage and session scans, trials, graphify note
