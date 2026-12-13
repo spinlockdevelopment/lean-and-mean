@@ -121,7 +121,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Mods, plugin agents and the status line: read [agents-mods.md](agents-mods.md) first.
 
 ## Next
-6.2.0 adds a Needs Verification (n) section to the desktop session pane, listing the `AGENTS-VERIFY.md` checks after Next sessions; it shows after a push and `claude plugin update lean-and-mean@lean-and-mean`. Next action: run `/lean-and-mean:triage` with the user to clear the checks and prune the backlog, then take the first backlog P1 (make `/endsession` safe on a 5.x-layout file). Nothing blocks it.
+6.2.0 is released and installed: the desktop session pane lists the `AGENTS-VERIFY.md` checks under Needs Verification (n), after Next sessions. Next action: run `/lean-and-mean:triage` with the user to clear the 2 checks and prune the backlog, then take the first backlog P1 (make `/endsession` safe on a 5.x-layout file). Nothing blocks it.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
