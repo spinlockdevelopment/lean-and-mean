@@ -121,10 +121,9 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Mods, plugin agents and the status line: read [agents-mods.md](agents-mods.md) first.
 
 ## Next
-6.2.0 is released and installed: the desktop session pane lists the `AGENTS-VERIFY.md` checks under Needs Verification (n), after Next sessions. Next action: run `/lean-and-mean:triage` with the user to clear the 2 checks and prune the backlog, then take the first backlog P1 (make `/endsession` safe on a 5.x-layout file). Nothing blocks it.
+6.2.0 is released and installed; triage cleared both checks and left 16 backlog items. Next action: take the first backlog P1 (make `/endsession` safe on a 5.x-layout file). Nothing blocks it.
 
 ## Notes & Pointers
-- [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
 - [AGENTS-BACKLOG.md](AGENTS-BACKLOG.md) — later work, P1 to P3
 - [agents-mods.md](agents-mods.md) — Session Status Mod detail and mod-writing rules
 - [agents-research.md](agents-research.md) — usage and session scans, trials, graphify note
