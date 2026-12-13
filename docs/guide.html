@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>lean-and-mean guide</title>
-<meta name="description" content="lean-and-mean guide: /endsession, the session-start hook, YAGNI by judgment, the Goal loop, AGENTS.md upkeep, triage of the verify list and backlog, the project dashboard, the cost model, the Session Status Mod and its cold-cache question, the Explainer Agent, and install details.">
+<meta name="description" content="lean-and-mean guide: /endsession, the session-start hook, YAGNI by judgment, the Goal loop, AGENTS.md upkeep, triage of the verify list and backlog, branch and worktree cleanup, the project dashboard, the cost model, the Session Status Mod and its cold-cache question, the Explainer Agent, and install details.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,7 +20,7 @@
   <p class="lede">How the code rules, <code>AGENTS.md</code>, the session handoff and the hook work. Then the Session Status Mod and the Explainer Agent. Utilities are on the <a href="extras.html">extras page</a>.</p>
 </header>
 
-<p>On this page: <a href="#yagni">YAGNI by judgment</a> · <a href="#agents">AGENTS.md</a> · <a href="#goal">The Goal loop</a> · <a href="#endsession">/endsession</a> · <a href="#triage">Triage</a> · <a href="#dashboard">Dashboard</a> · <a href="#hook">The session-start hook</a> · <a href="#cost">Why sessions should be short</a> · <a href="#band">Session Status Mod</a> · <a href="#explainer">Explainer Agent</a> · <a href="#manual">Install details</a> · <a href="extras.html">Extras</a></p>
+<p>On this page: <a href="#yagni">YAGNI by judgment</a> · <a href="#agents">AGENTS.md</a> · <a href="#goal">The Goal loop</a> · <a href="#endsession">/endsession</a> · <a href="#triage">Triage</a> · <a href="#cleanup">Cleanup</a> · <a href="#dashboard">Dashboard</a> · <a href="#hook">The session-start hook</a> · <a href="#cost">Why sessions should be short</a> · <a href="#band">Session Status Mod</a> · <a href="#explainer">Explainer Agent</a> · <a href="#manual">Install details</a> · <a href="extras.html">Extras</a></p>
 
 <h2 id="yagni">YAGNI by judgment</h2>
 <p>YAGNI means "you aren't gonna need it". The block gives the assistant one paragraph of judgment, not a fixed order of steps:</p>
@@ -100,6 +100,18 @@ Check: `npm test -- export`</code></pre>
 </table></div>
 <p><b>Backlog.</b> It deletes, without asking, every item that the code or <code>git log</code> shows is done. It prints the rest as a numbered list and marks the items that look stale, each with the reason. Then it asks once which numbers to drop and which to re-rank. It never drops an unmarked item you did not name.</p>
 <p><b>Close.</b> A file left with no entries is deleted, with its pointer in Notes &amp; Pointers. Triage commits only these files and never pushes. It reports one line, such as <code>Verify 7 → 1. Backlog 18 → 11.</code>, then carries on with your next request.</p>
+
+<h2 id="cleanup">Cleanup</h2>
+<p><code>/lean-and-mean:cleanup</code> (Codex <code>$cleanup</code>) tidies one project's worktrees and branches. Run it in the project. It fetches with prune, then <code>skills/cleanup/scan.py</code> classifies every local branch, remote branch and worktree against the default branch. It never merges, rebases or pushes a branch.</p>
+<div class="table-wrap"><table>
+  <tr><th>Found</th><th>What happens</th></tr>
+  <tr><td><b>Merged</b>: an ancestor of the default branch, or squash-, rebase- or cherry-pick-merged (same patch, or its PR merged at the same tip)</td><td>One numbered list with the evidence and each tip sha. You answer All, Some or None. Remote branches get their own question. A squash-merged branch needs <code>git branch -D</code>, so each deleted tip is printed for recovery.</td></tr>
+  <tr><td><b>Ready to merge</b>: no conflicts, checks pass, tests pass in its worktree</td><td>A backlog line: merge per <code>## Done</code>, then delete branch and worktree.</td></tr>
+  <tr><td><b>Needs work</b>: conflicts, failing checks, uncommitted or unpushed work, open steps in its own Next</td><td>A backlog line with the steps to finish, then merge and remove.</td></tr>
+  <tr><td><b>Already done</b>: the default branch has the change by other means</td><td>Offered for deletion like a merged branch, with the evidence.</td></tr>
+  <tr><td><b>Obsolete</b>: the code it changes was replaced or the work was dropped</td><td>You choose: delete, or keep with a reason.</td></tr>
+</table></div>
+<p>It keeps, and says why: the default and current branch, a worktree with uncommitted files or with Next, verify or backlog lines the default branch lacks, and the desktop app's own <code>.claude/worktrees</code> (remove those in the app under Settings › System › Storage). Lines from a worktree's own handoff move to the default branch's files first. The most urgent plan becomes the next action in <code>## Next</code>; the rest go to <code>AGENTS-BACKLOG.md</code> as <code>- P1 —</code> lines. It commits those files and never pushes.</p>
 
 <h2 id="dashboard">Dashboard</h2>
 <p><code>/lean-and-mean:dashboard ~/src</code> (Codex <code>$dashboard</code>) reads every project folder under the folders you name, and one level down when a folder is not a project. With no folder it uses the parent of the current project. It writes one self-contained page to <code>~/.cache/lean-and-mean/dashboard.html</code> and opens it. The page loads nothing from the network, and it stays on your machine because it holds text from every <code>AGENTS.md</code>. Run it again to refresh. The script needs only Python 3.9 and git, so <code>python3 skills/dashboard/dashboard.py ~/src --open</code> works without an agent.</p>
@@ -246,7 +258,7 @@ Check: `npm test -- export`</code></pre>
 
 <h2 id="manual">Install details</h2>
 <p><b>Claude Code.</b> In the app, <code>/plugin marketplace add https://github.com/spinlockdevelopment/lean-and-mean</code> then <code>/plugin install lean-and-mean@lean-and-mean</code> does the same as the shell commands. Restart afterwards: the hook loads only at session start.</p>
-<p><b>Claude Code, manual:</b> copy <code>skills/lean-and-mean/</code>, <code>skills/endsession/</code>, <code>skills/triage/</code> and <code>skills/dashboard/</code> into <code>~/.claude/skills/</code>, copy <code>hooks/session-start.sh</code> somewhere, and add the <code>SessionStart</code> entry from <code>hooks/hooks.json</code> to <code>~/.claude/settings.json</code>, pointing at that script. Manual installs get the bare <code>/endsession</code>, <code>/lean-and-mean</code>, <code>/triage</code> and <code>/dashboard</code>.</p>
+<p><b>Claude Code, manual:</b> copy <code>skills/lean-and-mean/</code>, <code>skills/endsession/</code>, <code>skills/triage/</code>, <code>skills/cleanup/</code> and <code>skills/dashboard/</code> into <code>~/.claude/skills/</code>, copy <code>hooks/session-start.sh</code> somewhere, and add the <code>SessionStart</code> entry from <code>hooks/hooks.json</code> to <code>~/.claude/settings.json</code>, pointing at that script. Manual installs get the bare <code>/endsession</code>, <code>/lean-and-mean</code>, <code>/triage</code>, <code>/cleanup</code> and <code>/dashboard</code>.</p>
 <p><b>Codex desktop and CLI.</b> Run these commands in a terminal.</p>
 <pre><code>codex plugin marketplace add https://github.com/spinlockdevelopment/lean-and-mean
 codex plugin add lean-and-mean@lean-and-mean</code></pre>

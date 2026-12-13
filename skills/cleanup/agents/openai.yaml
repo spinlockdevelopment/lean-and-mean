@@ -1,0 +1,6 @@
+interface:
+  display_name: "Cleanup"
+  short_description: "Delete merged branches and plan unmerged work"
+  default_prompt: "Use $cleanup to clear merged branches and worktrees and plan the rest."
+policy:
+  allow_implicit_invocation: false

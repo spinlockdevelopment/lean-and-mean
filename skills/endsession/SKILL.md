@@ -140,7 +140,7 @@ production and obeys a project Rule that wants a yes first.
    the default branch `git pull`, `git fetch --prune`, and `git branch -d`
    (never `-D`) every local branch `git branch --merged` lists, except the
    default; a `-d` refusal goes in the summary, never stops the chain.
-   Squash-merged older branches and other remote branches stay. Any other
+   Squash-merged older branches and other remote branches stay; `/lean-and-mean:cleanup` clears them. Any other
    failure stops the chain; a permission refusal also names, in the summary,
    the `permissions.allow` entry that would let the command run (auto mode
    ignores `npm run …` style entries: say to run it by hand): write `Not done: <remaining items> — <error>` as
