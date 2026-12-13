@@ -131,6 +131,7 @@ Check: `npm test -- export`</code></pre>
   <li><b>End session button.</b> On desktop it is the pane's primary button, ⏻ End Session. It runs <code>/lean-and-mean:endsession</code>. If the command cannot run, it fills the prompt box with it instead.</li>
   <li><b>Tasks (desktop).</b> The pane mirrors the task list the desktop app shows under the latest message: ✓ done, ● in progress, ○ pending. The mod copies the app's own plan tool calls, so it makes no model calls. The terminal shows its own task list, so the row has none.</li>
   <li><b>Next sessions (desktop).</b> A brief list of the handoff lines of <code>## Next</code> in <code>AGENTS.md</code>, each cut to its first clause. The backlog with priorities lives in <code>AGENTS-BACKLOG.md</code> and is not shown. The mod reads the file at session start and at the end of each turn, so a rewrite by <code>/endsession</code> shows at once, with no model calls.</li>
+  <li><b>Needs Verification (n) (desktop).</b> One line per check that waits in <code>AGENTS-VERIFY.md</code>, with the count in the heading, read at the same times. The section is hidden when no check waits; <code>/lean-and-mean:triage</code> clears them.</li>
   <li><b>Reset.</b> <code>/clear</code> resets the cache timer.</li>
 </ul>
 

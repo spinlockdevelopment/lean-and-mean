@@ -4,7 +4,7 @@ Detail for the Session Status Mod (code name session band) and rules for writing
 
 ## What the mod does
 - Terminal: `Cache Idle [***---] 21m` bar above the prompt, counting idle minutes to 60, then `cold`. Green under 30m, yellow under 45m, orange under 50m, then red; blue centered `BUSY` while a main-loop turn runs. End session button beside it.
-- Desktop: a `session` pane, opened at start or desktop attach. Project folder, branch and worktree; Context and 5h/weekly limit SVG bars from `session.measure`; SVG Cache Idle bar; task list mirrored from `mcp__ccd_turn__update_plan`/`wrap_up`; Next lines parsed from AGENTS.md `## Next` at each turn end.
+- Desktop: a `session` pane, opened at start or desktop attach. Project folder, branch and worktree; Context and 5h/weekly limit SVG bars from `session.measure`; SVG Cache Idle bar; task list mirrored from `mcp__ccd_turn__update_plan`/`wrap_up`; Next lines parsed from AGENTS.md `## Next` at each turn end; after them `Needs Verification (n)`, one line per `- ` bullet of AGENTS-VERIFY.md (the hook's count), hidden at 0.
 - Context is scaled to the 400k autocompact (`COMPACT_AT`): green under 80%, then red; the status line `ctx` matches. The Context bar is solid for growth since the last prompt; the Weekly bar is solid for growth today (day baseline in `$.store`) with a `resets in` caption.
 - `cacheAt` is kept per session in `$.store`, so a restart keeps the timer.
 - At 5m of cache left it runs `/endsession auto`. On the next prompt after the cache is cold it asks Rehydrate / Clear first / Cancel; a dismiss counts as Cancel.

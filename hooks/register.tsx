@@ -3,7 +3,7 @@ import type { Engine, Register } from 'claude-code'
 
 import type { DayBase, NextItem, Place, Task, Usage } from '../types'
 import { BAR_CELLS, BUSY_CELLS, BUSY_COLOR, BUSY_HEX, CACHE_TTL_MS, autoEndDue, barCells, barSvg, busySvg, cacheCold, cacheLabel, contextLabel, dayKey, limitTitle, meterLabel, rebase, resetIn } from './cache'
-import { nextItems } from './next'
+import { nextItems, verifyItems } from './next'
 import { applyPlan } from './plan'
 
 const cacheAt = atom({ plugin: 'lean-and-mean', key: 'cacheAt' } as const, null)
@@ -22,6 +22,8 @@ const place = atom({ plugin: 'lean-and-mean', key: 'place' } as const, null as P
 const usage = atom({ plugin: 'lean-and-mean', key: 'usage' } as const, { context: null, limits: [] } as Usage)
 // Desktop pane: AGENTS.md `## Next`, re-read at turn end, so /endsession's rewrite shows with no model call.
 const upcoming = atom({ plugin: 'lean-and-mean', key: 'upcoming' } as const, [] as NextItem[])
+// Desktop pane: AGENTS-VERIFY.md, one line per check a person still owes.
+const unverified = atom({ plugin: 'lean-and-mean', key: 'unverified' } as const, [] as string[])
 // Two-tone bars: context fill at the last real prompt, weekly limit at the day's first reading.
 const contextBase = atom({ plugin: 'lean-and-mean', key: 'contextBase' } as const, null as number | null)
 const weekBase = atom({ plugin: 'lean-and-mean', key: 'weekBase' } as const, null as DayBase | null)
@@ -55,7 +57,7 @@ async function openPane($: Engine) {
 const base = (p: string) => p.replace(/\/+$/, '').split('/').pop() || p
 
 // Project is the main tree's folder; a worktree shows its own folder beside the branch.
-// Next comes from AGENTS.md at the main tree's root.
+// Next and the open checks come from AGENTS.md and AGENTS-VERIFY.md at the main tree's root.
 async function refreshPane($: Engine) {
   const root = await $.session.root()
   const repo = await $.session.repo().catch(() => null)
@@ -68,6 +70,8 @@ async function refreshPane($: Engine) {
   await update($, place, () => next)
   const md = await $.fs.read(`${repo?.root ?? root}/AGENTS.md`).catch(() => null)
   await update($, upcoming, () => (typeof md === 'string' ? nextItems(md) : []))
+  const checks = await $.fs.read(`${repo?.root ?? root}/AGENTS-VERIFY.md`).catch(() => null)
+  await update($, unverified, () => (typeof checks === 'string' ? verifyItems(checks) : []))
 }
 
 type UsageIn = { context: { percent?: number; window?: number }; rateLimits: readonly { kind: string; percentUsed: number; resetsAt?: string }[] }
@@ -268,6 +272,7 @@ export const register: Register = (on, options) => {
     const cache = cacheLabel(await read($, cacheAt), await read($, now))
     const list = await read($, tasks)
     const later = await read($, upcoming)
+    const checks = await read($, unverified)
     const where = await read($, place)
     const { context, limits } = await read($, usage)
     const ctxFrom = await read($, contextBase)
@@ -337,6 +342,14 @@ export const register: Register = (on, options) => {
                 {n.priority ? <Text dimColor mono>{`${n.priority} `}</Text> : '• '}
                 {n.text}
               </Text>
+            ))}
+          </Box>
+        )}
+        {checks.length > 0 && (
+          <Box key="verify" flexDirection="column">
+            <Text weight="semibold">{`Needs Verification (${checks.length})`}</Text>
+            {checks.map((c, i) => (
+              <Text key={`verify-${i}`}>{`• ${c}`}</Text>
             ))}
           </Box>
         )}

@@ -32,3 +32,19 @@ export function nextItems(md: string): NextItem[] {
     return m ? { priority: m[1] ?? null, text: brief(m[2]) } : { priority: null, text: brief(r) }
   })
 }
+
+/** AGENTS-VERIFY.md as brief lines: one per `- ` bullet (the count the session-start
+ *  hook reports), wrapped lines joined, the trailing ` — <hash or status>` and
+ *  backticks dropped, cut at a word boundary. No `brief()`: a check's first clause
+ *  alone misleads. */
+export function verifyItems(md: string, max = 96): string[] {
+  const raw: string[] = []
+  for (const l of md.split('\n')) {
+    if (l.startsWith('- ')) raw.push(l.slice(2).trim())
+    else if (raw.length && /^\s+\S/.test(l)) raw[raw.length - 1] += ` ${l.trim()}`
+  }
+  return raw.map(r => {
+    const t = r.replace(/\s+[—–]\s+[^—–]*$/, '').replace(/`/g, '').trim()
+    return t.length <= max ? t : t.slice(0, t.lastIndexOf(' ', max - 1)) + '…'
+  })
+}

@@ -50,7 +50,9 @@ function world(on: On, surfaces: string[] = ['terminal'], placed = true) {
   on('session.repo', async () => ({ value: { root: '/src/proj', remote: null, internal: false, cwd: '' } }))
   on('process.run', async () => ({ value: { exitCode: 0, stdout: 'feat/x\n/w/feature\n', stderr: '' } }) as never)
   on('session.measure', async (_$, e) => ({ changed: e.changed }))
+  const files = { verify: null as string | null }
   on('fs.read', async (_$, e) => {
+    if (e.path === '/src/proj/AGENTS-VERIFY.md' && files.verify !== null) return { value: files.verify }
     if (e.path !== '/src/proj/AGENTS.md') throw new Error('ENOENT')
     return { value: '## Rules\n- x\n\n## Next\nShip 5.16.0 (pane); then rest.\n- P2 — decide on `debt`: keep or drop\n\n## Notes\n- y\n' }
   })
@@ -65,7 +67,7 @@ function world(on: On, surfaces: string[] = ['terminal'], placed = true) {
     const { Box } = $.ui.resolve(e)
     return <Box key="engine" />
   })
-  return Object.assign(calls, { panes, unplaced, store })
+  return Object.assign(calls, { panes, unplaced, store, files })
 }
 
 async function turn($: Engine, prompt: string, answer: string) {
@@ -113,6 +115,23 @@ test('desktop: pane opens at start and holds Cache Idle timer and End session; b
   expect(await pane.find({ type: 'Text', text: /Ship 5\.16\.0$/ })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: /decide on debt: keep or drop/ })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: /save Rules and Next/ })).toBeUndefined()
+  expect(await pane.find({ type: 'Text', text: /Needs Verification/ })).toBeUndefined()
+  await pane.unmount()
+})
+
+test('desktop: pane lists AGENTS-VERIFY.md checks under Needs Verification (n), re-read at turn end', async ($, on) => {
+  const w = world(on, ['desktop'])
+  mock.clock(on)
+  w.files.verify = '# Verify\n\n- The pane shows `x` on desktop — abc1234\n- Second check\n  wrapped — unknown\n'
+  await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true } as never)
+  const pane = await $.ui.mount({ plugin: 'lean-and-mean', surface: 'desktop', ...PANE })
+  expect(await pane.find({ type: 'Text', text: 'Needs Verification (2)' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: '• The pane shows x on desktop' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: '• Second check wrapped' })).toBeDefined()
+  w.files.verify = '# Verify\n'
+  await turn($, 'do a thing', 'Done.')
+  expect(await pane.find({ type: 'Text', text: /Needs Verification/ })).toBeUndefined()
+  expect(w.length).toBe(0)
   await pane.unmount()
 })
 

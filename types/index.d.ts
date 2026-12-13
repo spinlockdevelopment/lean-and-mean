@@ -28,6 +28,7 @@ declare module 'claude-code' {
       place: Place | null
       usage: Usage
       upcoming: NextItem[]
+      unverified: string[]
       contextBase: number | null
       weekBase: DayBase | null
     }

@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { autoEndDue, barCells, barSvg, cacheLabel, contextLabel, dayKey, rebase, resetIn } from '../hooks/cache'
-import { brief, nextItems } from '../hooks/next'
+import { brief, nextItems, verifyItems } from '../hooks/next'
 import { applyPlan } from '../hooks/plan'
 
 test('autoEndDue at 5 minutes left', async () => {
@@ -86,4 +86,13 @@ test('contextLabel scales to 400k, green below 80%, then red', async () => {
   expect(contextLabel(31, 1_000_000)).toMatchObject({ text: '78%', color: 'green' })
   expect(contextLabel(32, 1_000_000)).toMatchObject({ text: '80%', color: 'red' })
   expect(contextLabel(80).color).toBe('red')
+})
+
+test('verifyItems: one line per bullet, status tail and backticks dropped, long lines cut at a word', async () => {
+  const md = '# Verify — checks only a person can make\n\n- A session start in a project whose Next opens `Not done:` asks to ship it — unknown\n- Short\n  wrapped tail — abc1234\n- ' + 'word '.repeat(30) + '\n'
+  const got = verifyItems(md)
+  expect(got.slice(0, 2)).toEqual(['A session start in a project whose Next opens Not done: asks to ship it', 'Short wrapped tail'])
+  expect(got[2].length).toBeLessThanOrEqual(96)
+  expect(got[2].endsWith('word…')).toBe(true)
+  expect(verifyItems('# Verify\n')).toEqual([])
 })
