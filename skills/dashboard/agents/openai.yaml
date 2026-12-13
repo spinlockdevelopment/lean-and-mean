@@ -1,0 +1,6 @@
+interface:
+  display_name: "Dashboard"
+  short_description: "Index project status across AGENTS.md files"
+  default_prompt: "Use $dashboard to index the projects next to this one."
+policy:
+  allow_implicit_invocation: false

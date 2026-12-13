@@ -46,7 +46,7 @@ for a person and later work sit in unloaded side files. `/endsession`
 closes a session (Rules, Next, commit, push, PR if needed), ships when the Goal is
 met, then hard-stops. The block has the model checkpoint (Next, Rules) before each commit. Full AGENTS.md review runs at next session start when
 the hook says it is due.
-v6.2.0, packaged for Codex with a portable manifest and repo marketplace.
+v6.3.0, packaged for Codex with a portable manifest and repo marketplace.
 - POSIX sh (one hook), Markdown skills, JSON manifests, one TSX function-hooks module (Claude only). Python stdlib tests for the hook; `claude plugin test` for the module.
 - Version bump in the portable manifest and three legacy manifests together. Breaking behavior → major.
 - Hook stays POSIX sh, under 35 lines, zero output in the common case.
@@ -76,13 +76,15 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 | `skills/lean-and-mean/SKILL.md` | `/lean-and-mean` create-or-review pass, AGENTS.md structure and CLAUDE.md migration, `debt` |
 | `skills/endsession/SKILL.md` | `/endsession` wrap-up: Rules, verify entries, Goal check, Next handoff, commit, push, ship per `## Done`; `auto` ships up to staging, `checkpoint` never ships; user-invoked only |
 | `skills/triage/SKILL.md` | `/lean-and-mean:triage`: clears `AGENTS-VERIFY.md` one check at a time, prunes `AGENTS-BACKLOG.md`; user-invoked only |
+| `skills/dashboard/SKILL.md`, `dashboard.py`, `dashboard.html` | `/lean-and-mean:dashboard [folders]`: stdlib Python scans project folders with the hook's checks, fills the HTML template, writes `~/.cache/lean-and-mean/dashboard.html`; user-invoked only |
 | `skills/statusline/SKILL.md` | `/lean-and-mean:statusline`: copies `extras/statusline.sh` and sets `statusLine`; user-invoked only |
-| `skills/endsession/agents/openai.yaml`, `skills/triage/agents/openai.yaml` | Codex metadata for `$endsession` and `$triage` |
+| `skills/*/agents/openai.yaml` | Codex metadata for `$endsession`, `$triage` and `$dashboard` |
 | `skills/typesafe-ai/` | Copy of TypeSafe AI's skill (MIT), Jev via OpenRouter; disabled; documented only in `docs/extras.html`; resync from the `vendor/typesafe-ai-skills` submodule |
 | `hooks/session-start.sh` | Only hook; silent unless block missing, full pass due, Next opens `Not done:` (ship offer), triage due, or status line not current (Claude only) |
 | `hooks/register.tsx`, `hooks/cache.ts`, `hooks/plan.ts`, `hooks/next.ts`, `types/index.d.ts` | Session Status Mod (Claude only): Cache Idle bar and End session button above the prompt; a `session` pane on desktop, with Next sessions and the open `AGENTS-VERIFY.md` checks; auto `/endsession auto` at 5m cache left; cold-cache question. Detail in [agents-mods.md](agents-mods.md) |
 | `extras/statusline.sh` | Optional bash+jq status line, installed by `/lean-and-mean:statusline` (plugins can't set `statusLine`); 5h and 7d limits, each when reported; no cache timer, the band has it |
 | `tests/cache.test.ts`, `tests/band-module.test.tsx` | Unit and module tests for the Session Status Mod (`claude plugin test .`) |
+| `tests/test_dashboard.py` | Dashboard: one fixture per layout, nesting, worktree rows, HTML escaping, parity with the hook |
 | `tests/test_statusline.py` | Status line rate-limit segments: both windows, one window |
 | `tests/test_session_start.py`, `tests/fixtures/block-5.24.0.md` | Hook tests: both hosts, stub check, 3.x, 5.6 and 5.24 layouts, word cap, triage nudge, status line note; fake HOME |
 | `agents/explainer.md` | Local explainer-page subagent: writes `.pages/<slug>.html` as a kit shell + Markdown; holds the component cheat sheet; `STYLE?` round trip |
@@ -119,9 +121,10 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Name a command in every hook suggestion, never manual copy steps. The user asked for that.
 - Say that Codex has no plugin pane before promising Codex UI parity. Its only UI is an unconfirmed MCP side panel.
 - Mods, plugin agents and the status line: read [agents-mods.md](agents-mods.md) first.
+- Change a hook check in `skills/dashboard/dashboard.py` too. `tests/test_dashboard.py` runs the hook on the same fixtures and fails on drift.
 
 ## Next
-6.2.0 is released and installed; triage cleared both checks and left 16 backlog items. Next action: take the first backlog P1 (make `/endsession` safe on a 5.x-layout file). Nothing blocks it.
+6.3.0 adds `/lean-and-mean:dashboard` (local HTML index of every project's status); released on main, not yet installed. Next action: `claude plugin update lean-and-mean@lean-and-mean`, then run the dashboard on `~/src`; after that, the first backlog P1 (make `/endsession` safe on a 5.x-layout file).
 
 ## Notes & Pointers
 - [AGENTS-BACKLOG.md](AGENTS-BACKLOG.md) — later work, P1 to P3
