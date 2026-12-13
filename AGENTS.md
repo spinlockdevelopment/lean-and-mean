@@ -124,7 +124,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Change a hook check in `skills/dashboard/dashboard.py` too. `tests/test_dashboard.py` runs the hook on the same fixtures and fails on drift.
 
 ## Next
-6.3.0 adds `/lean-and-mean:dashboard` (local HTML index of every project's status); released on main, not yet installed. Next action: `claude plugin update lean-and-mean@lean-and-mean`, then run the dashboard on `~/src`; after that, the first backlog P1 (make `/endsession` safe on a 5.x-layout file).
+6.3.0 adds `/lean-and-mean:dashboard` (local HTML index of every project's status); released and installed. Next action: run `/lean-and-mean:dashboard ~/src` once in a fresh session to confirm the installed skill; then the first backlog P1 (make `/endsession` safe on a 5.x-layout file).
 
 ## Notes & Pointers
 - [AGENTS-BACKLOG.md](AGENTS-BACKLOG.md) — later work, P1 to P3
