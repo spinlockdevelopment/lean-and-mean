@@ -74,7 +74,7 @@ class Dashboard(unittest.TestCase):
         self.assertIn('over the 2000 cap', ' '.join(p['big']['reasons']))
         self.assertIn('/endsession flagged a review', p['big']['reasons'])
         self.assertEqual(p['three']['next'], ['Old next.'])
-        self.assertIn('SUMMARY.md is left from a pre-3.0 layout', p['three']['reasons'])
+        self.assertTrue(p['three']['summary'])
         self.assertEqual(p['bare']['found'], ['CLAUDE.md', 'SUMMARY.md'])
 
     def test_not_done_only_before_first_item(self):
@@ -94,13 +94,14 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(p['repo']['dirty'], 0)
 
     def test_page_escapes_project_text(self):
-        self.make('evil', BLOCK + '\n## Next\n</script><script>alert(1)</script>\n')
+        self.make('evil', BLOCK + '\n## Next\nnote <!-- x <script> </script><script>alert(1)</script>\n')
         out = Path(self.temp.name) / 'out.html'
         self.assertEqual(dashboard.main([str(self.root), '-o', str(out)]), 0)
         page = out.read_text()
+        self.assertNotIn('<!-- x', page)
         self.assertNotIn('</script><script>alert', page)
         raw = page.split('<script id="data" type="application/json">')[1].split('</script>')[0]
-        self.assertEqual(json.loads(raw)['projects'][0]['next'], ['</script><script>alert(1)</script>'])
+        self.assertEqual(json.loads(raw)['projects'][0]['next'], ['note <!-- x <script> </script><script>alert(1)</script>'])
 
     def test_missing_root_fails(self):
         self.assertEqual(dashboard.main([str(self.root / 'nope'), '--json']), 2)

@@ -144,8 +144,6 @@ def classify(path: Path, block: str) -> dict:
         reasons.append('CLAUDE.md holds the block, not the @AGENTS.md stub')
     else:
         layout = 'none'
-    if (path / 'SUMMARY.md').exists() and layout != 'none':
-        reasons.append('SUMMARY.md is left from a pre-3.0 layout')
     return {'layout': layout, 'reasons': reasons, 'ship': agents is not None and not_done(agents)}
 
 
@@ -244,7 +242,7 @@ def default_output() -> Path:
 
 
 def render(data: dict) -> str:
-    payload = json.dumps(data).replace('</', '<\\/')
+    payload = json.dumps(data).replace('<', '\\u003c')  # no `</script` or `<!--` can end the block
     return (HERE / 'dashboard.html').read_text().replace('/*DATA*/null', payload)
 
 
