@@ -126,9 +126,10 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Say that Codex has no plugin pane before promising Codex UI parity. Its only UI is an unconfirmed MCP side panel.
 - Mods, plugin agents and the status line: read [agents-mods.md](agents-mods.md) first.
 - Change a hook check in `skills/dashboard/dashboard.py` too. `tests/test_dashboard.py` runs the hook on the same fixtures and fails on drift.
+- Have each subagent return its machine facts for the parent to write, when upgrading many projects at once. A subagent scoped to project files drops them.
 
 ## Next
-6.5.0 adds `/lean-and-mean:share` (PIN-gated Cloudflare link to localhost), verified end to end through trycloudflare. Claude Duet sessions load plugins, so they have it. 6.5.0 is installed. Then run `/lean-and-mean:cleanup` in crousevfd as its first real run, then the first backlog P1 (make `/endsession` safe on a 5.x-layout file).
+6.5.0 is installed, and every project in ~/src is now on the 6.x layout. ezPCR and the old `system` clone are deleted locally. PRs for certificates (#14) and RadioCalls-Engine (#48) wait for the user's review. Next, run `/lean-and-mean:cleanup` in crousevfd as its first real run, then the first backlog P1 (make `/endsession` safe on a 5.x-layout file).
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
