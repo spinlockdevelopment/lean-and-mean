@@ -74,11 +74,12 @@ Local checkouts, manual installs, and Codex notes:
 | `/lean-and-mean:triage` | `$triage` | Clear `AGENTS-VERIFY.md` one check at a time (Pass, Fail, Skip, Drop), then prune `AGENTS-BACKLOG.md`. User-invoked only |
 | `/lean-and-mean:cleanup` | `$cleanup` | In one project: list worktrees and branches, delete the ones the default branch already holds (squash merges included) on your yes, and judge each unmerged one (ready, needs work, already done, obsolete). Records a finish-merge-remove plan per branch in the backlog and the first action in Next. Never merges. User-invoked only. [Details](https://spinlockdevelopment.github.io/lean-and-mean/guide.html#cleanup) |
 | `/lean-and-mean:dashboard [folders]` | `$dashboard` | Write a local HTML page that indexes every project under the folders (default: the parent of this one): what to upgrade from 3.x or 5.x, which need the full pass, checks to verify, Next sections marked `Not done:`, Next, Goal and backlog. User-invoked only. [Details](https://spinlockdevelopment.github.io/lean-and-mean/guide.html#dashboard) |
+| `/lean-and-mean:share <port> [minutes]` | `$share` | Share a localhost server as a public Cloudflare quick-tunnel link behind a 6-digit PIN. Replies with the local URL, public link, PIN and expiry (default 60 min). Ten wrong PINs end it. Needs `cloudflared`. [Details](https://spinlockdevelopment.github.io/lean-and-mean/guide.html#share) |
 | Session Status Mod | — | Cache Idle bar (minutes since the last reply) and End session button (a Session pane on desktop with project, branch, context and 5h/weekly limit bars (growth since the last prompt and today in a darker shade, time to the weekly reset), the task list, and a brief Next sessions list of the `## Next` handoff lines, and a Needs Verification (n) list of the checks waiting in `AGENTS-VERIFY.md`), auto `/endsession` with 5 minutes of cache left, a Rehydrate / Clear first / Cancel question when the cache has gone cold. Off in `/config`. [Details](https://spinlockdevelopment.github.io/lean-and-mean/guide.html#band) |
 | `@agent-lean-and-mean:explainer` | — | Explainer Agent: local `.pages/<slug>.html` page, written as short Markdown and rendered by the [explainer kit](https://spinlockdevelopment.github.io/lean-and-mean/explainer/) |
 
 A manual install into `~/.claude/skills/` gives the bare `/lean-and-mean`,
-`/endsession`, `/triage`, `/cleanup` and `/dashboard`.
+`/endsession`, `/triage`, `/cleanup`, `/dashboard` and `/share`.
 
 Extras (`/lean-and-mean:statusline`, `/lean-and-mean:typesafe-ai`): [extras](https://spinlockdevelopment.github.io/lean-and-mean/extras.html).
 

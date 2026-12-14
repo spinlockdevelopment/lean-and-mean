@@ -1,0 +1,6 @@
+interface:
+  display_name: "Share"
+  short_description: "Share localhost as a short-lived public link behind a PIN"
+  default_prompt: "Use $share to give me a public link and PIN for the local server."
+policy:
+  allow_implicit_invocation: true

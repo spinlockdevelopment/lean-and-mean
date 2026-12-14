@@ -81,11 +81,12 @@
   <tr><td><code>/lean-and-mean:triage</code></td><td>Clear <code>AGENTS-VERIFY.md</code> (checks only you can make) one at a time with Pass, Fail, Skip or Drop, then prune <code>AGENTS-BACKLOG.md</code>. You invoke it. <a href="guide.html#triage">Details</a>.</td></tr>
   <tr><td><code>/lean-and-mean:cleanup</code></td><td>In one project, find worktrees and branches. It deletes the ones already in the default branch, squash merges included, after you say yes. For each unmerged one it says whether it is ready, needs work, was already done, or is obsolete, and records a plan to finish, merge and remove it. It never merges. You invoke it. <a href="guide.html#cleanup">Details</a>.</td></tr>
   <tr><td><code>/lean-and-mean:dashboard</code></td><td>Write a local HTML page that indexes every project in a folder such as <code>~/src</code>: which to upgrade from 3.x or 5.x, which need verification, which have work marked Not done, with each Next, Goal and backlog. You invoke it. <a href="guide.html#dashboard">Details</a>.</td></tr>
+  <tr><td><code>/lean-and-mean:share</code></td><td>Share a localhost server as a short-lived public Cloudflare link. Visitors need a 6-digit PIN. You get the local URL, the public link, the PIN and when it expires. Needs <code>cloudflared</code>. <a href="guide.html#share">Details</a>.</td></tr>
   <tr><td><code>/lean-and-mean:endsession</code></td><td>Save Rules and Next, commit, push, then stop. When the work meets <code>## Done</code>, it also runs those steps, such as a merge or a deploy. When it does not, Next says what remains. <a href="guide.html#endsession">Details</a>.</td></tr>
   <tr><td><code>/lean-and-mean:endsession checkpoint</code></td><td>Save the same handoff mid-session, before <code>/clear</code> or a long step. It commits and pushes, ships nothing and does not stop.</td></tr>
   <tr><td><code>/lean-and-mean:endsession auto</code></td><td>The Session Status Mod's timed close. It merges a PR that has no issues and deploys to staging or lower, never to production.</td></tr>
 </table></div>
-<p>Codex uses <code>$lean-and-mean</code>, <code>$endsession</code>, <code>$triage</code>, <code>$cleanup</code> and <code>$dashboard</code>. A manual install gives the bare <code>/lean-and-mean</code>, <code>/endsession</code>, <code>/triage</code>, <code>/cleanup</code> and <code>/dashboard</code>.</p>
+<p>Codex uses <code>$lean-and-mean</code>, <code>$endsession</code>, <code>$triage</code>, <code>$cleanup</code>, <code>$dashboard</code> and <code>$share</code>. A manual install gives the bare <code>/lean-and-mean</code>, <code>/endsession</code>, <code>/triage</code>, <code>/cleanup</code>, <code>/dashboard</code> and <code>/share</code>.</p>
 
 <h2>The session-start hook</h2>
 <p>A short shell script runs when a session starts. It checks <code>AGENTS.md</code> and prints nothing when all is well:</p>
@@ -136,6 +137,7 @@ codex plugin add lean-and-mean@lean-and-mean</code></pre>
   <li><a href="md.html?f=triage">triage/SKILL.md</a> — clear the verify list and backlog</li>
   <li><a href="md.html?f=cleanup">cleanup/SKILL.md</a> — clear merged branches, plan the rest</li>
   <li><a href="md.html?f=dashboard">dashboard/SKILL.md</a> — index the projects in one page</li>
+  <li><a href="md.html?f=share">share/SKILL.md</a> — localhost on a public link behind a PIN</li>
 </ul>
 <p class="note">lean-and-mean is MIT licensed.</p>
 

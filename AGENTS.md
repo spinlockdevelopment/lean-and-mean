@@ -46,7 +46,7 @@ for a person and later work sit in unloaded side files. `/endsession`
 closes a session (Rules, Next, commit, push, PR if needed), ships when the Goal is
 met, then hard-stops. The block has the model checkpoint (Next, Rules) before each commit. Full AGENTS.md review runs at next session start when
 the hook says it is due.
-v6.4.0, packaged for Codex with a portable manifest and repo marketplace.
+v6.5.0, packaged for Codex with a portable manifest and repo marketplace.
 - POSIX sh (one hook), Markdown skills, JSON manifests, one TSX function-hooks module (Claude only). Python stdlib tests for the hook; `claude plugin test` for the module.
 - Version bump in the portable manifest and three legacy manifests together. Breaking behavior → major.
 - Hook stays POSIX sh, under 35 lines, zero output in the common case.
@@ -78,8 +78,9 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 | `skills/triage/SKILL.md` | `/lean-and-mean:triage`: clears `AGENTS-VERIFY.md` one check at a time, prunes `AGENTS-BACKLOG.md`; user-invoked only |
 | `skills/cleanup/SKILL.md`, `scan.py` | `/lean-and-mean:cleanup`: `scan.py` (stdlib, read-only) classifies branches and worktrees as merged, squash-merged or unmerged; the skill deletes on a yes and records plans for the rest; user-invoked only |
 | `skills/dashboard/SKILL.md`, `dashboard.py`, `dashboard.html` | `/lean-and-mean:dashboard [folders]`: stdlib Python scans project folders with the hook's checks, fills the HTML template, writes `~/.cache/lean-and-mean/dashboard.html`; user-invoked only |
+| `skills/share/SKILL.md`, `share.py` | `/lean-and-mean:share <port> [minutes]`: stdlib Python runs `cloudflared` → PIN gate on 127.0.0.1 → the app, detached; replies local URL, public link, PIN, expiry; model-invocable so orchestrated sessions can use it |
 | `skills/statusline/SKILL.md` | `/lean-and-mean:statusline`: copies `extras/statusline.sh` and sets `statusLine`; user-invoked only |
-| `skills/*/agents/openai.yaml` | Codex metadata for `$endsession`, `$triage`, `$cleanup` and `$dashboard` |
+| `skills/*/agents/openai.yaml` | Codex metadata for `$endsession`, `$triage`, `$cleanup`, `$dashboard` and `$share` |
 | `skills/typesafe-ai/` | Copy of TypeSafe AI's skill (MIT), Jev via OpenRouter; disabled; documented only in `docs/extras.html`; resync from the `vendor/typesafe-ai-skills` submodule |
 | `hooks/session-start.sh` | Only hook; silent unless block missing, full pass due, Next opens `Not done:` (ship offer), triage due, or status line not current (Claude only) |
 | `hooks/register.tsx`, `hooks/cache.ts`, `hooks/plan.ts`, `hooks/next.ts`, `types/index.d.ts` | Session Status Mod (Claude only): Cache Idle bar and End session button above the prompt; a `session` pane on desktop, with Next sessions and the open `AGENTS-VERIFY.md` checks; auto `/endsession auto` at 5m cache left; cold-cache question. Detail in [agents-mods.md](agents-mods.md) |
@@ -87,6 +88,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 | `tests/cache.test.ts`, `tests/band-module.test.tsx` | Unit and module tests for the Session Status Mod (`claude plugin test .`) |
 | `tests/test_cleanup.py` | Cleanup scanner on a scratch repo with a bare origin: merge kinds, conflicts, worktree handoff, app worktrees, remote-only |
 | `tests/test_dashboard.py` | Dashboard: one fixture per layout, nesting, worktree rows, HTML escaping, parity with the hook |
+| `tests/test_share.py` | Share PIN gate against a local origin: PIN page, cookie on every request, lockout, expiry, open redirect, WebSocket, CLI start/list/stop |
 | `tests/test_statusline.py` | Status line rate-limit segments: both windows, one window |
 | `tests/test_session_start.py`, `tests/fixtures/block-5.24.0.md` | Hook tests: both hosts, stub check, 3.x, 5.6 and 5.24 layouts, word cap, triage nudge, status line note; fake HOME |
 | `agents/explainer.md` | Local explainer-page subagent: writes `.pages/<slug>.html` as a kit shell + Markdown; holds the component cheat sheet; `STYLE?` round trip |
@@ -126,7 +128,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Change a hook check in `skills/dashboard/dashboard.py` too. `tests/test_dashboard.py` runs the hook on the same fixtures and fails on drift.
 
 ## Next
-6.4.0 (`/lean-and-mean:cleanup`) is released on main; the installed plugin is 6.3.0. Next action: `claude plugin update lean-and-mean@lean-and-mean`, restart, then run `/lean-and-mean:cleanup` in crousevfd (two unmerged branches) as its first real run and fix what is unclear. After that, the first backlog P1 (make `/endsession` safe on a 5.x-layout file).
+6.5.0 adds `/lean-and-mean:share` (PIN-gated Cloudflare link to localhost), verified end to end through trycloudflare. Open: confirm Claude Duet sessions load the plugin and can run it. Then `claude plugin update lean-and-mean@lean-and-mean`, restart, run `/lean-and-mean:cleanup` in crousevfd as its first real run, then the first backlog P1 (make `/endsession` safe on a 5.x-layout file).
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make

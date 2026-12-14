@@ -20,7 +20,7 @@
   <p class="lede">How the code rules, <code>AGENTS.md</code>, the session handoff and the hook work. Then the Session Status Mod and the Explainer Agent. Utilities are on the <a href="extras.html">extras page</a>.</p>
 </header>
 
-<p>On this page: <a href="#yagni">YAGNI by judgment</a> · <a href="#agents">AGENTS.md</a> · <a href="#goal">The Goal loop</a> · <a href="#endsession">/endsession</a> · <a href="#triage">Triage</a> · <a href="#cleanup">Cleanup</a> · <a href="#dashboard">Dashboard</a> · <a href="#hook">The session-start hook</a> · <a href="#cost">Why sessions should be short</a> · <a href="#band">Session Status Mod</a> · <a href="#explainer">Explainer Agent</a> · <a href="#manual">Install details</a> · <a href="extras.html">Extras</a></p>
+<p>On this page: <a href="#yagni">YAGNI by judgment</a> · <a href="#agents">AGENTS.md</a> · <a href="#goal">The Goal loop</a> · <a href="#endsession">/endsession</a> · <a href="#triage">Triage</a> · <a href="#cleanup">Cleanup</a> · <a href="#dashboard">Dashboard</a> · <a href="#share">Share</a> · <a href="#hook">The session-start hook</a> · <a href="#cost">Why sessions should be short</a> · <a href="#band">Session Status Mod</a> · <a href="#explainer">Explainer Agent</a> · <a href="#manual">Install details</a> · <a href="extras.html">Extras</a></p>
 
 <h2 id="yagni">YAGNI by judgment</h2>
 <p>YAGNI means "you aren't gonna need it". The block gives the assistant one paragraph of judgment, not a fixed order of steps:</p>
@@ -124,6 +124,10 @@ Check: `npm test -- export`</code></pre>
   <tr><td><b>Not done</b></td><td><code>## Next</code> opens with <code>Not done:</code>: unshipped or unfinished work.</td><td>Start a session there; the hook offers to ship it.</td></tr>
 </table></div>
 <p>The checks are the hook's own, and a test runs the hook on the same projects so the two agree. Each row also shows the branch, uncommitted changes, unpushed commits and the last commit. It opens to show Next, Goal and its check, the verify list, and the backlog by priority, with a command to copy for each fix. Each worktree is its own row, because it has its own branch and Next. Folders with no block are listed last under <b>Not set up</b>, with the files found; a <code>SUMMARY.md</code> there marks a pre-3.0 project.</p>
+
+<h2 id="share">Share</h2>
+<p><code>/lean-and-mean:share 5173 30</code> (Codex <code>$share</code>) puts a local server on a public <code>trycloudflare.com</code> link for 30 minutes (default 60, max 720). The model also runs it on its own when a server it started should be seen from a phone or another session. It replies with four lines: the local URL, the public link, a 6-digit PIN and the expiry.</p>
+<p><code>skills/share/share.py</code> (Python 3.9 stdlib, needs <code>cloudflared</code>) runs <code>cloudflared → PIN gate on 127.0.0.1 → your app</code> as a detached process, so the call returns at once and the share outlives the shell. The gate checks a cookie on every request, takes the PIN by POST only, and ends the share after ten wrong PINs or at expiry. WebSockets pass through, so hot reload works; the app sees <code>Host: localhost:&lt;port&gt;</code>. <code>share.py list</code> and <code>share.py stop &lt;port&gt;|all</code> manage live shares. Do not share a server that holds real secrets.</p>
 
 <h2 id="hook">The session-start hook</h2>
 <p>One short POSIX shell script runs when a session starts. Once the <code>## Operating Mode</code> block is in <code>AGENTS.md</code>, the mode needs no hook, flag or per-turn reminder: the host loads the file natively. The hook only covers the gaps:</p>
@@ -258,7 +262,7 @@ Check: `npm test -- export`</code></pre>
 
 <h2 id="manual">Install details</h2>
 <p><b>Claude Code.</b> In the app, <code>/plugin marketplace add https://github.com/spinlockdevelopment/lean-and-mean</code> then <code>/plugin install lean-and-mean@lean-and-mean</code> does the same as the shell commands. Restart afterwards: the hook loads only at session start.</p>
-<p><b>Claude Code, manual:</b> copy <code>skills/lean-and-mean/</code>, <code>skills/endsession/</code>, <code>skills/triage/</code>, <code>skills/cleanup/</code> and <code>skills/dashboard/</code> into <code>~/.claude/skills/</code>, copy <code>hooks/session-start.sh</code> somewhere, and add the <code>SessionStart</code> entry from <code>hooks/hooks.json</code> to <code>~/.claude/settings.json</code>, pointing at that script. Manual installs get the bare <code>/endsession</code>, <code>/lean-and-mean</code>, <code>/triage</code>, <code>/cleanup</code> and <code>/dashboard</code>.</p>
+<p><b>Claude Code, manual:</b> copy <code>skills/lean-and-mean/</code>, <code>skills/endsession/</code>, <code>skills/triage/</code>, <code>skills/cleanup/</code>, <code>skills/dashboard/</code> and <code>skills/share/</code> into <code>~/.claude/skills/</code>, copy <code>hooks/session-start.sh</code> somewhere, and add the <code>SessionStart</code> entry from <code>hooks/hooks.json</code> to <code>~/.claude/settings.json</code>, pointing at that script. Manual installs get the bare <code>/endsession</code>, <code>/lean-and-mean</code>, <code>/triage</code>, <code>/cleanup</code>, <code>/dashboard</code> and <code>/share</code>.</p>
 <p><b>Codex desktop and CLI.</b> Run these commands in a terminal.</p>
 <pre><code>codex plugin marketplace add https://github.com/spinlockdevelopment/lean-and-mean
 codex plugin add lean-and-mean@lean-and-mean</code></pre>
