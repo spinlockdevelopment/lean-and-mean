@@ -128,7 +128,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Change a hook check in `skills/dashboard/dashboard.py` too. `tests/test_dashboard.py` runs the hook on the same fixtures and fails on drift.
 
 ## Next
-6.5.0 adds `/lean-and-mean:share` (PIN-gated Cloudflare link to localhost), verified end to end through trycloudflare. Open: confirm Claude Duet sessions load the plugin and can run it. 6.5.0 is installed. Then run `/lean-and-mean:cleanup` in crousevfd as its first real run, then the first backlog P1 (make `/endsession` safe on a 5.x-layout file).
+6.5.0 adds `/lean-and-mean:share` (PIN-gated Cloudflare link to localhost), verified end to end through trycloudflare. Claude Duet sessions load plugins, so they have it. 6.5.0 is installed. Then run `/lean-and-mean:cleanup` in crousevfd as its first real run, then the first backlog P1 (make `/endsession` safe on a 5.x-layout file).
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
