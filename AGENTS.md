@@ -129,7 +129,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Have each subagent return its machine facts for the parent to write, when upgrading many projects at once. A subagent scoped to project files drops them.
 
 ## Next
-6.5.0 is installed, and every project in ~/src is now on the 6.x layout. ezPCR and the old `system` clone are deleted locally. PRs for certificates (#14) and RadioCalls-Engine (#48) wait for the user's review. Next, run `/lean-and-mean:cleanup` in crousevfd as its first real run, then the first backlog P1 (make `/endsession` safe on a 5.x-layout file).
+6.5.0 (`/lean-and-mean:share`, PIN-gated Cloudflare link to localhost) is released and installed; Claude Duet sessions load plugins, so they have it. Its phone hot-reload check and a real Duet run wait in `AGENTS-VERIFY.md`. Next action: run `/lean-and-mean:cleanup` in crousevfd (two unmerged branches) as its first real run and fix what is unclear. After that, the first backlog P1 (make `/endsession` safe on a 5.x-layout file).
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
