@@ -16,18 +16,19 @@ PIN cookie. Ten wrong PINs, the time limit or `stop` end the share.
 2. `python3 <this skill's folder>/share.py start <port> [--minutes N]`
    (default 60, max 720; the user's time limit wins). It returns at once with
    one JSON line; the share runs detached. A live share on that port is
-   reused (`"reused": true`), same PIN.
-3. Reply with exactly these, nothing hidden:
+   reused (`"reused": true`): same PIN and expiry, `--minutes` ignored.
+3. Reply with these four lines, values pasted as given:
    - Local: `local`
    - Public: `public`
    - PIN: `pin`
-   - Expires: `expires`, local time
-4. `share.py list` shows live shares (JSON); `share.py stop <port>|all` ends
-   them. To rotate the PIN: stop, then start.
+   - Expires: `expires`
+4. `share.py list` shows live shares (JSON); `share.py stop <port>` ends
+   one. Stop only a port you shared; `all` only when the user asks. To
+   rotate the PIN or change the time: stop, then start.
 
 `error` in the output → report it and stop. Never put the PIN in a URL,
 commit, or file in the repo. Do not share a server that holds real secrets or
 production data. Dev servers that check the Host header see
-`localhost:<port>`; WebSockets (hot reload) pass through.
+`localhost:<port>`; WebSocket upgrades pass through.
 
 State and logs: `~/.cache/lean-and-mean/share/<port>.json` (mode 600).

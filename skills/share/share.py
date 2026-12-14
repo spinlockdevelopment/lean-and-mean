@@ -323,7 +323,7 @@ def serve(port, minutes, tunnel):
             return write_state(path, {'pid': os.getpid(), 'error': 'cloudflared gave no URL; see ' + str(log)})
     write_state(path, {'pid': os.getpid(), 'port': port, 'local': 'http://localhost:%d' % port,
                        'gate': 'http://127.0.0.1:%d' % server.server_address[1], 'public': public,
-                       'pin': gate.pin, 'expires': time.strftime('%Y-%m-%dT%H:%M:%S%z', time.localtime(expires)),
+                       'pin': gate.pin, 'expires': time.strftime('%Y-%m-%d %H:%M %Z', time.localtime(expires)),
                        'expires_epoch': int(expires)})
     while gate.open() and (proc is None or proc.poll() is None):
         gate.closed.wait(1)
