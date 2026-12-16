@@ -84,7 +84,7 @@ Check: `npm test -- export`</code></pre>
 </ul>
 
 <h2 id="triage">Triage</h2>
-<p><code>AGENTS-VERIFY.md</code> and <code>AGENTS-BACKLOG.md</code> are not loaded by the host, so they grow unseen. Clear them by hand in the <a href="#dashboard">dashboard</a>; <code>/lean-and-mean:triage</code> (Codex <code>$triage</code>) does the part a model can: it settles entries from the code and runs checks, through the dashboard's MCP tools on Claude. Only you invoke it. The session-start hook suggests it when the verify list passes 5 entries or the backlog passes 15, and the <code>/endsession</code> summary gives both counts.</p>
+<p><code>AGENTS-VERIFY.md</code> and <code>AGENTS-BACKLOG.md</code> are not loaded by the host, so they grow unseen. Clear them by hand in the <a href="#dashboard">dashboard</a>; <code>/lean-and-mean:triage</code> (Codex <code>$triage</code>) does the part a model can: it settles entries from the code and runs checks, through the dashboard's MCP tools on Claude. Only you invoke it. The session-start hook suggests the dashboard when the verify list passes 5 entries or the backlog passes 15, and the <code>/endsession</code> summary gives both counts.</p>
 <p><b>Verify list.</b> It takes the oldest entry first and decides what it can without you:</p>
 <ul>
   <li><b>Code replaced since the entry's commit.</b> It deletes the entry and says why in three words.</li>
@@ -116,7 +116,7 @@ Check: `npm test -- export`</code></pre>
 <h2 id="dashboard">Dashboard</h2>
 <p><code>/lean-and-mean:dashboard ~/src</code> (Codex <code>$dashboard</code>) reads every project folder under the folders you name, and one level down when a folder is not a project. With no folder it uses the parent of the current project. It starts a small server on <code>http://127.0.0.1:8487/</code> and opens it; the server runs until <code>stop</code> or logout. <code>/lean-and-mean:dashboard ~/src install</code> keeps it running across logins, as a launchd agent on macOS or a <code>systemd --user</code> unit on Linux; it copies its files out of the plugin, so run <code>install</code> again after an update. Windows runs it once only. The page loads nothing from the network, and the server answers only on 127.0.0.1, because it holds text from every <code>AGENTS.md</code>. <code>snapshot</code> writes the old read-only page to <code>~/.cache/lean-and-mean/dashboard.html</code>. The scripts need only Python 3.9 and git, so <code>python3 skills/dashboard/service.py start ~/src --open</code> works without an agent.</p>
 <p><b>Triage in the page.</b> Each check takes <b>Pass</b>, <b>Fail</b> (asks what you saw and adds a <code>- P1 —</code> backlog item), <b>Drop</b> or <b>Edit</b>. Each backlog item takes a priority, up, down, <b>Edit</b> or <b>Delete</b>, and either list takes a new item. Sub items (indented lines under an item) show nested and survive edits. <b>Undo</b> follows every removal. Edits change only the lines of that item, refuse an item that changed on disk since the page loaded, delete an emptied file with its Notes &amp; Pointers line, and are never committed. Writes need the page's own token and the 127.0.0.1 host, so another site cannot post to it.</p>
-<p><b>MCP.</b> On Claude the plugin also starts a stdio MCP server with three tools: <code>projects</code> (counts per project), <code>items</code> (one project's numbered items) and <code>edit</code> (the page's actions). Codex has no plugin MCP yet, so it edits the files directly.</p>
+<p><b>MCP.</b> On Claude the plugin also starts a stdio MCP server with three tools: <code>projects</code> (counts per project), <code>items</code> (one project's numbered items) and <code>edit</code> (the page's actions). This plugin registers the MCP server for Claude only; on Codex, triage edits the files directly.</p>
 <div class="table-wrap"><table>
   <tr><th>Badge</th><th>Meaning</th><th>Fix</th></tr>
   <tr><td><b>Upgrade from 3.x</b></td><td>The block lives in <code>CLAUDE.md</code>, not in <code>AGENTS.md</code>.</td><td><code>/lean-and-mean:lean-and-mean</code> in that project</td></tr>
@@ -141,7 +141,7 @@ Check: `npm test -- export`</code></pre>
   <tr><td><code>/endsession</code> left the review flag</td></tr>
   <tr><td>Claude Code: <code>CLAUDE.md</code> is anything but <code>@AGENTS.md</code></td></tr>
   <tr><td><code>## Next</code> opens with <code>Not done:</code></td><td>An instruction to ask you once, naming the items, whether to ship them now per <code>## Done</code></td></tr>
-  <tr><td><code>AGENTS-VERIFY.md</code> has more than 5 entries, or <code>AGENTS-BACKLOG.md</code> more than 15</td><td>One line suggesting <code>/lean-and-mean:triage</code></td></tr>
+  <tr><td><code>AGENTS-VERIFY.md</code> has more than 5 entries, or <code>AGENTS-BACKLOG.md</code> more than 15</td><td>One line suggesting <code>/lean-and-mean:dashboard</code></td></tr>
   <tr><td>Claude Code: <code>~/.claude/statusline.sh</code> missing or its version line old</td><td>A one-line suggestion to run <code>/lean-and-mean:statusline</code></td></tr>
   <tr><td>Anything else</td><td>Nothing</td></tr>
 </table></div>
@@ -161,7 +161,7 @@ Check: `npm test -- export`</code></pre>
   <li><b>End session button.</b> On desktop it is the pane's primary button, ⏻ End Session. It runs <code>/lean-and-mean:endsession</code>. If the command cannot run, it fills the prompt box with it instead.</li>
   <li><b>Tasks (desktop).</b> The pane mirrors the task list the desktop app shows under the latest message: ✓ done, ● in progress, ○ pending. The mod copies the app's own plan tool calls, so it makes no model calls. The terminal shows its own task list, so the row has none.</li>
   <li><b>Next sessions (desktop).</b> A brief list of the handoff lines of <code>## Next</code> in <code>AGENTS.md</code>, each cut to its first clause. The backlog with priorities lives in <code>AGENTS-BACKLOG.md</code> and is not shown. The mod reads the file at session start and at the end of each turn, so a rewrite by <code>/endsession</code> shows at once, with no model calls.</li>
-  <li><b>Needs Verification (n) (desktop).</b> One line per check that waits in <code>AGENTS-VERIFY.md</code>, with the count in the heading, read at the same times. The section is hidden when no check waits; <code>/lean-and-mean:triage</code> clears them.</li>
+  <li><b>Needs Verification (n) (desktop).</b> One line per check that waits in <code>AGENTS-VERIFY.md</code>, with the count in the heading, read at the same times. The section is hidden when no check waits; the <a href="#dashboard">dashboard</a> clears them.</li>
   <li><b>Reset.</b> <code>/clear</code> resets the cache timer.</li>
 </ul>
 

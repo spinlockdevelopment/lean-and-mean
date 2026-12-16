@@ -107,8 +107,8 @@ def handle(msg: dict) -> dict | None:
             result = {'content': [{'type': 'text', 'text': json.dumps(data, ensure_ascii=False)}], 'isError': False}
         except sidefiles.EditError as e:
             result = {'content': [{'type': 'text', 'text': str(e)}], 'isError': True}
-        except OSError as e:
-            result = {'content': [{'type': 'text', 'text': 'could not read or write: ' + str(e)}], 'isError': True}
+        except Exception as e:  # noqa: BLE001 - a tool error must not end the server
+            result = {'content': [{'type': 'text', 'text': 'failed: %s' % e}], 'isError': True}
     else:
         return {'jsonrpc': '2.0', 'id': mid, 'error': {'code': -32601, 'message': 'method not found'}}
     return {'jsonrpc': '2.0', 'id': mid, 'result': result}

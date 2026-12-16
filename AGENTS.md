@@ -132,7 +132,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Have each subagent return its machine facts for the parent to write, when upgrading many projects at once. A subagent scoped to project files drops them.
 
 ## Next
-6.6.0: live dashboard service with verify and backlog editing, a stdio MCP server, and triage as the thin model-only pass. After push and plugin update, its two checks wait in `AGENTS-VERIFY.md`. Next action: run `/lean-and-mean:cleanup` in crousevfd (two unmerged branches) as its first real run and fix what is unclear. After that, the first backlog P1 (make `/endsession` safe on a 5.x-layout file).
+6.6.0: live dashboard service with verify and backlog editing, a stdio MCP server, and triage as the thin model-only pass. The MCP server is proven in a real host (`claude --plugin-dir`); a real `install` across a login waits in `AGENTS-VERIFY.md`. Next action: run `/lean-and-mean:cleanup` in crousevfd (two unmerged branches) as its first real run and fix what is unclear. After that, the first backlog P1 (make `/endsession` safe on a 5.x-layout file).
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make

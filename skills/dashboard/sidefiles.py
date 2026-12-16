@@ -105,26 +105,48 @@ def _insert_at(kind: str, items: list[dict], p: int) -> int:
     return items[-1]['end']
 
 
-def apply(text: str | None, kind: str, action: str, index=None, expect: str | None = None,
-          body: str | None = None, p: int | None = None, to: int | None = None) -> str:
-    """Return the new file text. `text` None means the file does not exist."""
+def _split(text: str) -> tuple:
+    """Lines plus the file's newline style and final newline, so a rewrite keeps both."""
+    nl = '\r\n' if '\r\n' in text else '\n'
+    return text.splitlines(), nl, text.endswith(('\n', '\r'))
+
+
+def _join(lines: list[str], nl: str, final: bool) -> str:
+    out = nl.join(lines)
+    return out + nl if out and final else out
+
+
+def _check(kind, action, index, expect, body, p, to) -> None:
     if kind not in FILES:
         raise EditError('file must be verify or backlog')
     if action not in ACTIONS or (action == 'fail' and kind != 'verify'):
-        raise EditError('unknown action ' + repr(action) + ' for ' + kind)
-    if p is not None and p not in (1, 2, 3):
+        raise EditError('unknown action %r for %s' % (action, kind))
+    if p is not None and (type(p) is not int or p not in (1, 2, 3)):
         raise EditError('p must be 1, 2 or 3')
-    lines = (text if text is not None else HEADINGS[kind] + '\n').splitlines()
+    for name, value, kind_ in (('index', index, int), ('to', to, int), ('expect', expect, str), ('text', body, str)):
+        if value is not None and (type(value) is not kind_):
+            raise EditError('%s must be %s' % (name, 'an integer' if kind_ is int else 'a string'))
+
+
+def apply(text: str | None, kind: str, action: str, index=None, expect: str | None = None,
+          body: str | None = None, p: int | None = None, to: int | None = None) -> str:
+    """Return the new file text. `text` None means the file does not exist."""
+    _check(kind, action, index, expect, body, p, to)
+    lines, nl, final = _split(text if text is not None else HEADINGS[kind] + '\n')
     items = parse('\n'.join(lines))
-    if action == 'add':
-        new = item_lines(kind, body or '', p)
-        at = _insert_at(kind, items, p or 2)
+
+    def put(new: list[str], prio: int) -> None:
+        """Insert where the format's sort order puts it."""
+        at = _insert_at(kind, parse('\n'.join(lines)), prio)
         if at < 0:
             while lines and not lines[-1].strip():
                 lines.pop()
-            lines += [''] + new if lines else new
+            lines.extend([''] + new if lines else new)
         else:
             lines[at:at] = new
+
+    if action == 'add':
+        put(item_lines(kind, body or '', p), p or 2)
     else:
         it = _find(items, index, expect)
         if action in ('pass', 'drop', 'delete', 'fail'):
@@ -133,22 +155,22 @@ def apply(text: str | None, kind: str, action: str, index=None, expect: str | No
             if body is None:
                 body = '\n'.join([it['head']] + it['raw'].split('\n')[1:])
             new = item_lines(kind, body, p or it['p'] or None)
-            lines[it['start']:it['end']] = new
+            if kind == 'backlog' and p and p != it['p']:
+                del lines[it['start']:it['end']]  # a new priority re-files the item in sorted order
+                put(new, p)
+            else:
+                lines[it['start']:it['end']] = new
         elif action == 'move':
-            if not isinstance(to, int) or not 0 <= to < len(items):
+            if to is None or not 0 <= to < len(items):
                 raise EditError('to must be an item index')
-            own = lines[it['start']:it['end']]
-            target = items[to]
-            if to == it['i']:
-                return '\n'.join(lines) + '\n'
+            own, target = lines[it['start']:it['end']], items[to]
             if to > it['i']:
                 lines[target['end']:target['end']] = own
                 del lines[it['start']:it['end']]
-            else:
+            elif to < it['i']:
                 del lines[it['start']:it['end']]
                 lines[target['start']:target['start']] = own
-    out = '\n'.join(lines)
-    return out + '\n' if out else ''
+    return _join(lines, nl, final or text is None)
 
 
 def _write(path: Path, text: str) -> None:
@@ -156,8 +178,7 @@ def _write(path: Path, text: str) -> None:
     try:
         with os.fdopen(fd, 'w', encoding='utf-8', newline='') as f:
             f.write(text)
-        if path.exists():
-            os.chmod(tmp, path.stat().st_mode & 0o777)
+        os.chmod(tmp, path.stat().st_mode & 0o777 if path.exists() else 0o644)
         os.replace(tmp, str(path))
     except BaseException:
         if os.path.exists(tmp):
@@ -167,9 +188,12 @@ def _write(path: Path, text: str) -> None:
 
 def _read(path: Path) -> str | None:
     try:
-        return path.read_text(encoding='utf-8')
+        with open(path, encoding='utf-8', newline='') as f:
+            return f.read()
     except FileNotFoundError:
         return None
+    except UnicodeDecodeError:
+        raise EditError(path.name + ' is not UTF-8; edit it by hand')
 
 
 def _pointer(project: Path, kind: str, present: bool) -> None:
@@ -178,7 +202,7 @@ def _pointer(project: Path, kind: str, present: bool) -> None:
     text = _read(agents)
     if text is None:
         return
-    lines = text.splitlines()
+    lines, nl, final = _split(text)
     name = FILES[kind]
     has = [n for n, l in enumerate(lines) if l.startswith('- [%s](%s)' % (name, name))]
     if present and not has and '## Notes & Pointers' in lines:
@@ -190,25 +214,24 @@ def _pointer(project: Path, kind: str, present: bool) -> None:
         del lines[has[0]]
     else:
         return
-    _write(agents, '\n'.join(lines) + '\n')
+    _write(agents, _join(lines, nl, final))
 
 
 def edit(project: Path, kind: str, action: str, **kw) -> dict:
     """Apply one action to a project's side file on disk; return what changed."""
-    if kind not in FILES:
-        raise EditError('file must be verify or backlog')
+    _check(kind, action, kw.get('index'), kw.get('expect'), kw.get('body'), kw.get('p'), kw.get('to'))
     with _lock:
         path = project / FILES[kind]
         before = _read(path)
         if before is None and action != 'add':
             raise EditError(FILES[kind] + ' does not exist', stale=True)
+        after = apply(before, kind, action, **kw)  # validates before anything is written
         if action == 'fail':
             it = _find(parse(before), kw.get('index'), kw.get('expect'))
             note = (kw.get('body') or '').strip()
             failed = 'Failed check: ' + it['text'] + ((' Seen: ' + note) if note else '')
             # Write the backlog first: a crash between the two leaves the check, not a lost failure.
             edit_unlocked(project, 'backlog', 'add', body=failed, p=1)
-        after = apply(before, kind, action, **kw)
         if parse(after):
             _write(path, after)
             if before is None:

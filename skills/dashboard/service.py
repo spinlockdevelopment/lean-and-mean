@@ -36,6 +36,7 @@ import sidefiles  # noqa: E402
 
 DEFAULT_PORT = 8487
 MAX_BODY = 65536
+FORWARDED = ('Forwarded', 'X-Forwarded-For', 'X-Forwarded-Host', 'X-Real-IP', 'CF-Connecting-IP', 'Via')
 LABEL = 'dev.spinlock.lean-and-mean.dashboard'
 CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'lean-and-mean'
 STATE = CACHE / 'dashboard-service.json'
@@ -98,6 +99,9 @@ def handler(app: App):
 
         def host_ok(self) -> bool:
             # DNS rebinding: a foreign name resolving to 127.0.0.1 still sends its own Host.
+            # A proxy or tunnel in front (share.py, cloudflared) adds forwarding headers: local only.
+            if any(h in self.headers for h in FORWARDED):
+                return False
             return self.headers.get('Host', '') in app.hosts
 
         def do_GET(self):
@@ -144,7 +148,9 @@ def handler(app: App):
                     body['project'] = app.row(app.known[str(req['project'])])
                 return self.json(status, body)
             except OSError as e:
-                return self.json(500, {'error': 'could not write: ' + e.strerror})
+                return self.json(500, {'error': 'could not write: ' + str(e.strerror or e)})
+            except Exception as e:  # noqa: BLE001 - answer the page instead of dropping the connection
+                return self.json(500, {'error': 'edit failed: %s' % e})
             self.json(200, dict(result, project=app.row(path)))
     return H
 
@@ -222,7 +228,7 @@ def cmd_status(port: int) -> int:
     st = read_state()
     port = st['port'] if st else port
     h = health(port)
-    kind = 'installed service' if service_file().exists() else 'run once'
+    kind = 'run once' if st and h and h.get('pid') == st.get('pid') else 'service'
     print(('running (%s): http://127.0.0.1:%d/ version %s' % (kind, port, h.get('version'))) if h
           else 'not running on port %d' % port)
     return 0
@@ -253,11 +259,24 @@ def unit_text(argv: list[str]) -> str:
             '[Service]\nExecStart=%s\nRestart=on-failure\n\n[Install]\nWantedBy=default.target\n') % quoted
 
 
-def run(*cmd: str) -> None:
-    if os.environ.get('LAM_SERVICE_DRY_RUN'):
+def dry() -> bool:
+    return bool(os.environ.get('LAM_SERVICE_DRY_RUN'))
+
+
+def run(*cmd: str, quiet: bool = False) -> bool:
+    if dry():
         print('would run: ' + ' '.join(cmd))
-        return
-    subprocess.run(cmd, check=False)
+        return True
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode and not quiet:
+        print('%s failed: %s' % (' '.join(cmd), (r.stderr or r.stdout).strip()), file=sys.stderr)
+    return r.returncode == 0
+
+
+def wait_free(port: int, seconds: float = 5) -> None:
+    deadline = time.time() + seconds
+    while health(port) and time.time() < deadline and not dry():
+        time.sleep(0.2)
 
 
 def cmd_install(roots: list[Path], port: int) -> int:
@@ -265,6 +284,8 @@ def cmd_install(roots: list[Path], port: int) -> int:
     if system not in ('Darwin', 'Linux'):
         print('install supports macOS and Linux; use `service.py start` here', file=sys.stderr)
         return 2
+    if read_state():
+        cmd_stop()  # the run-once server would hold the port and the service would respawn forever
     # Copy, not link: the plugin's install path changes with every version.
     if INSTALL_DIR.exists():
         shutil.rmtree(INSTALL_DIR)
@@ -279,14 +300,25 @@ def cmd_install(roots: list[Path], port: int) -> int:
     CACHE.mkdir(parents=True, exist_ok=True)
     if system == 'Darwin':
         domain = 'gui/%d' % os.getuid()
-        run('launchctl', 'bootout', domain + '/' + LABEL)
+        run('launchctl', 'bootout', domain + '/' + LABEL, quiet=True)  # an older install, if any
+        wait_free(port)
+        if health(port) and not dry():
+            print('port %d is taken by another process; pick one with --port' % port, file=sys.stderr)
+            return 1
         unit.write_text(unit_text(argv))
-        run('launchctl', 'bootstrap', domain, str(unit))
+        ok = run('launchctl', 'bootstrap', domain, str(unit))
     else:
         unit.write_text(unit_text(argv))
-        run('systemctl', '--user', 'daemon-reload')
-        run('systemctl', '--user', 'enable', '--now', unit.name)
-        run('systemctl', '--user', 'restart', unit.name)
+        ok = run('systemctl', '--user', 'daemon-reload') and run('systemctl', '--user', 'enable', unit.name) \
+            and run('systemctl', '--user', 'restart', unit.name)
+    if not dry():
+        deadline = time.time() + 10
+        while ok and not health(port) and time.time() < deadline:
+            time.sleep(0.2)
+        if not ok or not health(port):
+            print('the service did not answer on port %d; see %s' % (port, CACHE / 'dashboard-service.log'),
+                  file=sys.stderr)
+            return 1
     print('installed: http://127.0.0.1:%d/ (%s, version %s)\n%s' % (port, unit, dashboard.version(),
           'Run install again after a plugin update to refresh the copy.'))
     return 0
@@ -295,9 +327,9 @@ def cmd_install(roots: list[Path], port: int) -> int:
 def cmd_uninstall() -> int:
     unit = service_file()
     if platform.system() == 'Darwin':
-        run('launchctl', 'bootout', 'gui/%d/%s' % (os.getuid(), LABEL))
+        run('launchctl', 'bootout', 'gui/%d/%s' % (os.getuid(), LABEL), quiet=True)
     elif unit.exists():
-        run('systemctl', '--user', 'disable', '--now', unit.name)
+        run('systemctl', '--user', 'disable', '--now', unit.name, quiet=True)
     existed = unit.exists()
     if existed:
         unit.unlink()

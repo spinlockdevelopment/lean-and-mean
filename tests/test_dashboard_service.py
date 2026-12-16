@@ -72,6 +72,33 @@ class SideFiles(unittest.TestCase):
             self.assertNotIn('AGENTS-VERIFY.md', notes)
             self.assertIn('- [AGENTS-BACKLOG.md](AGENTS-BACKLOG.md)', notes)
 
+    def test_priority_change_refiles_in_order(self):
+        it = sidefiles.parse(BACKLOG)[2]
+        out = sidefiles.apply(BACKLOG, 'backlog', 'edit', index=2, expect=it['raw'], p=1)
+        self.assertEqual([i['head'] for i in sidefiles.parse(out)], ['first', 'third', 'second'])
+        self.assertEqual([i['p'] for i in sidefiles.parse(out)], [1, 1, 2])
+
+    def test_crlf_and_no_final_newline_kept(self):
+        text = BACKLOG.replace('\n', '\r\n').rstrip('\r\n')
+        it = sidefiles.parse(text)[1]
+        out = sidefiles.apply(text, 'backlog', 'delete', index=1, expect=it['raw'])
+        self.assertEqual(out, text.replace('- P2 — second  \r\n', ''))
+
+    def test_refusals_write_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)
+            (p / 'AGENTS.md').write_text(AGENTS)
+            (p / 'AGENTS-BACKLOG.md').write_text(BACKLOG)
+            (p / 'AGENTS-VERIFY.md').write_bytes(b'- caf\xe9\n')
+            with self.assertRaises(sidefiles.EditError):
+                sidefiles.edit(p, 'backlog', 'fail', index=0, expect='- P1 — first\n  - sub a\n    - deeper')
+            with self.assertRaises(sidefiles.EditError):
+                sidefiles.edit(p, 'backlog', 'add', body=['not', 'text'])
+            with self.assertRaises(sidefiles.EditError):
+                sidefiles.edit(p, 'verify', 'pass', index=0, expect='- café')
+            self.assertEqual((p / 'AGENTS-BACKLOG.md').read_text(), BACKLOG)
+            self.assertEqual((p / 'AGENTS.md').read_text(), AGENTS)
+
     def test_bad_input(self):
         for kw in ({'action': 'fail'}, {'action': 'nope'}, {'action': 'add', 'body': ' '}, {'action': 'add', 'body': 'x', 'p': 7}):
             with self.assertRaises(sidefiles.EditError):
@@ -148,6 +175,9 @@ class Http(unittest.TestCase):
         self.assertEqual(self.edit(good, Origin='http://evil.example')[0], 403)
         self.assertEqual(self.edit(good, Host='evil.example:%d' % self.port)[0], 421)
         self.assertEqual(self.req('GET', '/', headers={'Host': 'rebind.example'})[0], 421)
+        # share.py and cloudflared rewrite Host to localhost but add forwarding headers.
+        self.assertEqual(self.req('GET', '/', headers={'X-Forwarded-Host': 'x.trycloudflare.com'})[0], 421)
+        self.assertEqual(self.edit(good, **{'X-Forwarded-For': '1.2.3.4'})[0], 421)
         self.assertEqual(self.edit(good, **{'Content-Type': 'text/plain'})[0], 415)
         for path in (str(self.root.parent / 'secret'), str(self.proj) + '/../../secret', '/etc'):
             self.assertEqual(self.edit(dict(good, project=path))[0], 400, path)
@@ -193,7 +223,7 @@ class RunOnce(unittest.TestCase):
     def test_start_status_stop(self):
         with tempfile.TemporaryDirectory() as d:
             port = str(Http.free_port(None))
-            env = dict(os.environ, XDG_CACHE_HOME=d + '/cache')
+            env = dict(os.environ, HOME=d, XDG_CACHE_HOME=d + '/cache')
             run = lambda *a: subprocess.run([sys.executable, str(ROOT / 'skills/dashboard/service.py'), *a],
                                             capture_output=True, text=True, env=env, timeout=30)
             r = run('start', d, '--port', port)

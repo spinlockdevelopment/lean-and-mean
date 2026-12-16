@@ -1,13 +1,13 @@
 #!/bin/sh
 # lean-and-mean SessionStart hook, silent in the common case. Block missing: print it. Stale, over 2000 words,
 # review flag, or (Claude) CLAUDE.md not the stub: ask for the full pass. Next `Not done:`: offer to ship. Over 5
-# checks or 15 backlog items: suggest triage. Codex sets PLUGIN_ROOT and runs hooks in the session working directory.
+# checks or 15 backlog items: suggest the dashboard. Codex sets PLUGIN_ROOT and runs hooks in the session working directory.
 if [ -n "${PLUGIN_ROOT:-}" ]; then
   project=$(git rev-parse --show-toplevel 2>/dev/null) || project=$PWD
-  invoke='$lean-and-mean' triage='$triage'
+  invoke='$lean-and-mean' triage='$dashboard'
 else
   project=${CLAUDE_PROJECT_DIR:-.}
-  invoke=/lean-and-mean triage=/lean-and-mean:triage
+  invoke=/lean-and-mean triage=/lean-and-mean:dashboard
 fi
 md="$project/AGENTS.md" block="$(dirname "$0")/../skills/lean-and-mean/operating-mode.md"
 if ! grep -qx '## Operating Mode' "$md" 2>/dev/null; then
@@ -26,7 +26,7 @@ grep -qxF '<!-- lean-and-mean: review -->' "$md" && why="$why /endsession flagge
 sed -n '/^## Next$/,/^[-#]/p' "$md" | grep -q '^Not done:' &&
   printf 'lean-and-mean: ## Next in %s opens with "Not done:". Before the user task, ask once, in one line naming those items, whether to ship them now per ## Done; once shipped, delete that line.\n' "$md"
 v=$(grep -c '^- ' "$project/AGENTS-VERIFY.md" 2>/dev/null); b=$(grep -c '^- ' "$project/AGENTS-BACKLOG.md" 2>/dev/null)
-[ "${v:-0}" -gt 5 ] || [ "${b:-0}" -gt 15 ] && printf 'lean-and-mean: %s checks wait in AGENTS-VERIFY.md and %s items in AGENTS-BACKLOG.md. Tell the user once, in one line, to run the triage skill (%s).\n' "${v:-0}" "${b:-0}" "$triage"
+[ "${v:-0}" -gt 5 ] || [ "${b:-0}" -gt 15 ] && printf 'lean-and-mean: %s checks wait in AGENTS-VERIFY.md and %s items in AGENTS-BACKLOG.md. Tell the user once, in one line, to clear them in the dashboard (%s).\n' "${v:-0}" "${b:-0}" "$triage"
 # Claude only: suggest the extras status line until ~/.claude/statusline.sh has its version line.
 sl="$(cd "$(dirname "$0")/.." && pwd)/extras/statusline.sh"
 [ -n "${PLUGIN_ROOT:-}" ] || [ ! -f "$sl" ] || grep -qxF "$(sed -n 2p "$sl")" "$HOME/.claude/statusline.sh" 2>/dev/null ||

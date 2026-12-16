@@ -120,7 +120,7 @@ class Dashboard(unittest.TestCase):
                                  capture_output=True, text=True, check=True).stdout
             self.assertEqual('needs the full pass' in out, bool(p['reasons']), name)
             self.assertEqual('opens with "Not done:"' in out, p['ship'], name)
-            self.assertEqual('run the triage skill' in out, p['triage'], name)
+            self.assertEqual('clear them in the dashboard' in out, p['triage'], name)
 
 
 if __name__ == '__main__':
