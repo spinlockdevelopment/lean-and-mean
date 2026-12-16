@@ -12,7 +12,7 @@
 - P2 — Decide: keep or drop `/lean-and-mean debt` (see `.pages/lean-debt.html`; the `// lean:` marker stays either way).
 - P2 — Trial-run the real `@agent-lean-and-mean:explainer` once, then delete `~/.claude/agent-memory/explainer/`.
 - P2 — Decide: allow entries per project (pacman `Bash(npm run deploy)`; crousevfd its merge and `git push origin main:staging`), and whether crousevfd keeps its per-merge-yes Rule.
-- P3 — Check with headless Chrome that `md.html` renders all five skill tabs.
+- P3 — Check with headless Chrome that `md.html` renders every skill tab.
 - P3 — Decide: rename the terminal band's `end session` button to `End Session` to match the pane.
 - P3 — Decide: move the Pages site to the explainer kit (`.pages/compare.html` shows both).
 - P3 — Decide: log `rate_limits.five_hour.used_percentage` with a timestamp from `extras/statusline.sh`.
