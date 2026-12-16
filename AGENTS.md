@@ -46,7 +46,7 @@ for a person and later work sit in unloaded side files. `/endsession`
 closes a session (Rules, Next, commit, push, PR if needed), ships when the Goal is
 met, then hard-stops. The block has the model checkpoint (Next, Rules) before each commit. Full AGENTS.md review runs at next session start when
 the hook says it is due.
-v6.6.0, packaged for Codex with a portable manifest and repo marketplace.
+v6.6.1, packaged for Codex with a portable manifest and repo marketplace.
 - POSIX sh (one hook), Markdown skills, JSON manifests, one TSX function-hooks module and one stdio MCP server (Claude only). Python stdlib tests for the hook; `claude plugin test` for the module.
 - Version bump in the portable manifest and three legacy manifests together. Breaking behavior → major.
 - Hook stays POSIX sh, under 35 lines, zero output in the common case.
@@ -132,7 +132,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Have each subagent return its machine facts for the parent to write, when upgrading many projects at once. A subagent scoped to project files drops them.
 
 ## Next
-6.6.0 is released and installed as a login service on 127.0.0.1:8487 over `~/src`; its logout check waits in `AGENTS-VERIFY.md`. Next action: first real `/lean-and-mean:cleanup` run in crousevfd (two unmerged branches); then backlog P1, `/endsession` on a 5.x-layout file. The explainer trial backlog item looks done.
+6.6.0 is released and installed as a login service on 127.0.0.1:8487 over `~/src`; its logout check waits in `AGENTS-VERIFY.md`. 6.6.1 (dashboard accordion cards) is committed, unpushed until the user says; then reinstall the service. Next action: first real `/lean-and-mean:cleanup` run in crousevfd (two unmerged branches); then backlog P1, `/endsession` on a 5.x-layout file. The explainer trial backlog item looks done.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
