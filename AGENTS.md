@@ -132,10 +132,11 @@ Check: `curl -s -o /dev/null -w '%{http_code}' -X POST https://devmac.spindev-ap
 - Say that Codex has no plugin pane before promising Codex UI parity. Its only UI is an unconfirmed MCP side panel.
 - Mods, plugin agents and the status line: read [agents-mods.md](agents-mods.md) first.
 - Change a hook check in `skills/dashboard/dashboard.py` too. `tests/test_dashboard.py` runs the hook on the same fixtures and fails on drift.
+- Route a tunnel to the public listener as `http://127.0.0.1:<port>`. It serves plain HTTP on IPv4.
 - Have each subagent return its machine facts for the parent to write, when upgrading many projects at once. A subagent scoped to project files drops them.
 
 ## Next
-6.6.1 is pushed. Service runs with `--public-host devmac.spindev-apps.com`; the user's own `cloudflared service install` runs tunnel `devmac` (route type must be HTTP to 127.0.0.1:8488). Next action: user adds the Duet connector; run the Goal check, then the two 6.6.1 checks in `AGENTS-VERIFY.md`. Then: cleanup trial in crousevfd; backlog P1.
+Public listener is live on devmac.spindev-apps.com; curl works, the first claude.ai connect failed unlogged. Next: user reconnects; read `~/.cache/lean-and-mean/dashboard-service.log` (no line → Cloudflare blocked it).
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make

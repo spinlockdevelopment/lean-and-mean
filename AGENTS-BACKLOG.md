@@ -1,5 +1,6 @@
 # Backlog — later work, P1 to P3
 
+- P1 — First real `/lean-and-mean:cleanup` run in crousevfd (two unmerged branches).
 - P1 — `/endsession` on a 5.x-layout file deletes the old Next before the full pass has sorted it: make it run the full pass first, or move the old Next to the backlog.
 - P1 — `/endsession` step 6 writes `Not done:` for any incomplete session (an unmet Goal, every `checkpoint`), and the hook then offers to ship unfinished work: let only step 10 write it; needs a hook test and a trial.
 - P1 — Run the new auto close and `/endsession checkpoint` once each in a real project and fix what is unclear.
