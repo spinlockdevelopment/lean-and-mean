@@ -5,42 +5,43 @@ disable-model-invocation: true
 license: MIT
 ---
 
-# Triage — clear the verify list, prune the backlog
+# Triage — the checks only a model can settle
 
-Both files sit beside the root `AGENTS.md`. Neither is loaded by the host, so
-they grow unseen; this pass empties them with the user. Codex invokes it as
-`$triage`. A file that is missing or empty → say so and skip its part.
+Both files sit beside the root `AGENTS.md`. Codex invokes it as `$triage`.
+For clicking through them by hand, `/lean-and-mean:dashboard` does the same
+edits in a page. This pass does what the page cannot: settle entries from the
+code and run checks. A file that is missing or empty → say so and skip it.
+
+Edit through the dashboard MCP tools when they are loaded (`items`, then
+`edit` with the item's `index` and raw text as `expect`): they keep the
+other lines, and refuse a stale item, and delete an emptied file with its
+Notes & Pointers line. Otherwise (Codex) edit the files directly the same way.
 
 ## Verify
 
-Oldest entry first, one at a time. Decide it yourself when you can:
+Oldest entry first:
 
 1. The code it covers was replaced after its commit
    (`git log --oneline <hash>.. -- <paths>`; no hash → compare with the
-   current code) → delete the entry, say why in three words.
-2. A command or test can make the check → run it. Pass → delete the entry;
-   where the check is worth keeping, add it as a test. Fail → treat as Fail
-   below.
-3. Otherwise ask the user, one entry per question: say what to do and what
-   they should see, then offer **Pass**, **Fail**, **Skip**, **Drop**.
-   - Pass or Drop → delete the entry.
-   - Fail → delete the entry; ask what they saw in one line. It becomes the
-     next action in `## Next` when the user wants it fixed now, else a
-     `- P1 —` line in `AGENTS-BACKLOG.md`.
-   - Skip → keep it. Three skips in a row → stop asking and move on.
+   current code) → `drop`, say why in three words.
+2. A command or test can make the check → run it. Pass → `pass`; where the
+   check is worth keeping, add it as a test. Fail → as Fail below.
+3. Otherwise list what is left, one line each with what to do and what to
+   see, and point the user to the dashboard for them. Ask about an entry here
+   only when the user wants it (**Pass**, **Fail**, **Skip**, **Drop**).
+   Fail → `fail` with what they saw (a `- P1 —` backlog item); when the user
+   wants it fixed now, make it the next action in `## Next` instead.
 
 ## Backlog
 
-1. Delete, without asking, every item the code or `git log` shows is done.
-2. Print the rest as a numbered list, one line each. Mark the ones that look
-   stale with the reason (older work replaced it, its file is gone, the
-   decision was made).
-3. Ask once: which numbers to drop, which to re-rank. Apply the answer. Never
-   drop an unmarked item the user did not name.
+1. `delete`, without asking, every item the code or `git log` shows is done.
+2. Print the rest numbered, one line each; mark stale ones with the reason
+   (older work replaced it, its file is gone, the decision was made).
+3. Ask once which numbers to drop or re-rank (`edit` with `p`). Never drop an
+   unmarked item the user did not name.
 
 ## Close
 
-A file left with no entries → delete it and its pointer in Notes & Pointers.
 Git repo and files changed → commit only those files, message
 `Triage: <v> checks cleared, <b> backlog items dropped`; never push here.
 Report one line: `Verify <n> → <m>. Backlog <n> → <m>.` plus any Fail that

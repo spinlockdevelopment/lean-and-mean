@@ -17,6 +17,9 @@ import subprocess
 import sys
 import webbrowser
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sidefiles  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 PLUGIN = HERE.parents[1]
 BLOCK_FILE = PLUGIN / 'skills/lean-and-mean/operating-mode.md'
@@ -69,21 +72,11 @@ def block_of(text: str) -> str:
 
 def entries(text: str | None) -> list[str]:
     """`- ` lines with their indented continuation lines joined on."""
-    out: list[str] = []
-    for line in (text or '').splitlines():
-        if line.startswith('- '):
-            out.append(line[2:].strip())
-        elif out and line[:1] in (' ', '\t') and line.strip():
-            out[-1] += ' ' + line.strip()
-    return out
+    return [it['text'] for it in sidefiles.parse(text)]
 
 
 def backlog(text: str | None) -> list[dict]:
-    out = []
-    for item in entries(text):
-        m = re.match(r'P([1-3])\s*[—–-]+\s*(.*)', item)
-        out.append({'p': int(m.group(1)), 'text': m.group(2)} if m else {'p': 0, 'text': item})
-    return out
+    return [{'p': it['p'], 'text': ' '.join([it['head']] + it['sub'])} for it in sidefiles.parse(text)]
 
 
 def paragraphs(lines: list[str] | None) -> list[str]:
@@ -165,6 +158,8 @@ def project(path: Path, root: Path, block: str) -> dict:
         'todo': paragraphs(section(source, 'Todo')),
         'verify': entries(verify_text),
         'backlog': backlog(backlog_text),
+        'verify_items': sidefiles.public(sidefiles.parse(verify_text)),
+        'backlog_items': sidefiles.public(sidefiles.parse(backlog_text)),
         'has_verify': verify_text is not None,
         'has_backlog': backlog_text is not None,
         'words': len(agents.split()) if agents else None,
@@ -174,10 +169,19 @@ def project(path: Path, root: Path, block: str) -> dict:
         'dirty': None if status is None else len([l for l in status.splitlines() if l.strip()]),
         'ahead': _int(git(path, 'rev-list', '--count', '@{u}..HEAD')),
         'last_commit': git(path, 'log', '-1', '--format=%cI'),
-        'worktree_of': None,
+        'worktree_of': worktree_of(path),
     })
     info['triage'] = len(info['verify']) > VERIFY_CAP or len(info['backlog']) > BACKLOG_CAP
     return info
+
+
+def worktree_of(path: Path) -> str | None:
+    """Each worktree keeps its own branch and Next, so it stays a row of its own."""
+    common = git(path, 'rev-parse', '--path-format=absolute', '--git-common-dir')
+    if common and (path / '.git').is_file():
+        c = Path(common)
+        return c.parent.name if c.name == '.git' else c.name
+    return None
 
 
 def _int(value: str | None) -> int | None:
@@ -214,13 +218,7 @@ def scan(roots: list[Path]) -> list[dict]:
             if path in seen:
                 continue
             seen.add(path)
-            item = project(path, root, block)
-            # Each worktree keeps its own branch and Next, so it stays a row of its own.
-            common = git(path, 'rev-parse', '--path-format=absolute', '--git-common-dir')
-            if common and (path / '.git').is_file():
-                c = Path(common)
-                item['worktree_of'] = c.parent.name if c.name == '.git' else c.name
-            out.append(item)
+            out.append(project(path, root, block))
     return out
 
 

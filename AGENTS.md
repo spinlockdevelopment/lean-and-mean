@@ -46,8 +46,8 @@ for a person and later work sit in unloaded side files. `/endsession`
 closes a session (Rules, Next, commit, push, PR if needed), ships when the Goal is
 met, then hard-stops. The block has the model checkpoint (Next, Rules) before each commit. Full AGENTS.md review runs at next session start when
 the hook says it is due.
-v6.5.0, packaged for Codex with a portable manifest and repo marketplace.
-- POSIX sh (one hook), Markdown skills, JSON manifests, one TSX function-hooks module (Claude only). Python stdlib tests for the hook; `claude plugin test` for the module.
+v6.6.0, packaged for Codex with a portable manifest and repo marketplace.
+- POSIX sh (one hook), Markdown skills, JSON manifests, one TSX function-hooks module and one stdio MCP server (Claude only). Python stdlib tests for the hook; `claude plugin test` for the module.
 - Version bump in the portable manifest and three legacy manifests together. Breaking behavior → major.
 - Hook stays POSIX sh, under 35 lines, zero output in the common case.
 - Any change to `extras/statusline.sh` bumps its line-2 breadcrumb (`# lean-and-mean statusline <n>`); the hook compares that line with `~/.claude/statusline.sh`.
@@ -75,9 +75,11 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 | `skills/lean-and-mean/operating-mode.md` | The block, source of truth; pasted verbatim into AGENTS.md |
 | `skills/lean-and-mean/SKILL.md` | `/lean-and-mean` create-or-review pass, AGENTS.md structure and CLAUDE.md migration, `debt` |
 | `skills/endsession/SKILL.md` | `/endsession` wrap-up: Rules, verify entries, Goal check, Next handoff, commit, push, ship per `## Done`; `auto` ships up to staging, `checkpoint` never ships; user-invoked only |
-| `skills/triage/SKILL.md` | `/lean-and-mean:triage`: clears `AGENTS-VERIFY.md` one check at a time, prunes `AGENTS-BACKLOG.md`; user-invoked only |
+| `skills/triage/SKILL.md` | `/lean-and-mean:triage`: the model-only triage steps through the dashboard MCP tools; user-invoked only |
 | `skills/cleanup/SKILL.md`, `scan.py` | `/lean-and-mean:cleanup`: `scan.py` (stdlib, read-only) classifies branches and worktrees as merged, squash-merged or unmerged; the skill deletes on a yes and records plans for the rest; user-invoked only |
-| `skills/dashboard/SKILL.md`, `dashboard.py`, `dashboard.html` | `/lean-and-mean:dashboard [folders]`: stdlib Python scans project folders with the hook's checks, fills the HTML template, writes `~/.cache/lean-and-mean/dashboard.html`; user-invoked only |
+| `skills/dashboard/SKILL.md`, `dashboard.py`, `dashboard.html` | `/lean-and-mean:dashboard`: scans projects with the hook's checks, fills the template; `snapshot` writes a static page; user-invoked only |
+| `skills/dashboard/service.py` | Live dashboard on 127.0.0.1:8487: run once (`start`/`stop`) or `install` (copy + launchd or `systemd --user`); writes need Host, Origin, token |
+| `skills/dashboard/sidefiles.py`, `mcp.py` | Line-span side-file editor (`expect` refuses stale edits); stdio MCP `projects`, `items`, `edit` (Claude, `mcpServers` in `.claude-plugin/plugin.json`) |
 | `skills/share/SKILL.md`, `share.py` | `/lean-and-mean:share <port> [minutes]`: stdlib Python runs `cloudflared` → PIN gate on 127.0.0.1 → the app, detached; replies local URL, public link, PIN, expiry; model-invocable so orchestrated sessions can use it |
 | `skills/statusline/SKILL.md` | `/lean-and-mean:statusline`: copies `extras/statusline.sh` and sets `statusLine`; user-invoked only |
 | `skills/*/agents/openai.yaml` | Codex metadata for `$endsession`, `$triage`, `$cleanup`, `$dashboard` and `$share` |
@@ -88,6 +90,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 | `tests/cache.test.ts`, `tests/band-module.test.tsx` | Unit and module tests for the Session Status Mod (`claude plugin test .`) |
 | `tests/test_cleanup.py` | Cleanup scanner on a scratch repo with a bare origin: merge kinds, conflicts, worktree handoff, app worktrees, remote-only |
 | `tests/test_dashboard.py` | Dashboard: one fixture per layout, nesting, worktree rows, HTML escaping, parity with the hook |
+| `tests/test_dashboard_service.py` | Side-file edits, HTTP refusals, MCP stdio, run once, install (dry run) |
 | `tests/test_share.py` | Share PIN gate against a local origin: PIN page, cookie on every request, lockout, expiry, open redirect, WebSocket, CLI start/list/stop |
 | `tests/test_statusline.py` | Status line rate-limit segments: both windows, one window |
 | `tests/test_session_start.py`, `tests/fixtures/block-5.24.0.md` | Hook tests: both hosts, stub check, 3.x, 5.6 and 5.24 layouts, word cap, triage nudge, status line note; fake HOME |
@@ -129,7 +132,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Have each subagent return its machine facts for the parent to write, when upgrading many projects at once. A subagent scoped to project files drops them.
 
 ## Next
-6.5.0 (`/lean-and-mean:share`, PIN-gated Cloudflare link to localhost) is released and installed; Claude Duet sessions load plugins, so they have it. Its phone hot-reload check and a real Duet run wait in `AGENTS-VERIFY.md`. Next action: run `/lean-and-mean:cleanup` in crousevfd (two unmerged branches) as its first real run and fix what is unclear. After that, the first backlog P1 (make `/endsession` safe on a 5.x-layout file).
+6.6.0: live dashboard service with verify and backlog editing, a stdio MCP server, and triage as the thin model-only pass. After push and plugin update, its two checks wait in `AGENTS-VERIFY.md`. Next action: run `/lean-and-mean:cleanup` in crousevfd (two unmerged branches) as its first real run and fix what is unclear. After that, the first backlog P1 (make `/endsession` safe on a 5.x-layout file).
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
