@@ -314,7 +314,9 @@ def public_handler(app: App, gate: Gate, host: str):
             path = urllib.parse.urlsplit(self.path).path
             auth = ''
             if path == '/mcp':
-                auth = ' auth=' + ((self.headers.get('Authorization') or '').split(' ', 1)[0].lower() or 'none')
+                scheme = (self.headers.get('Authorization') or '').split(' ', 1)[0].lower()
+                # A bare token has no scheme word: never log a first word that is not a known scheme.
+                auth = ' auth=' + ('none' if not scheme else scheme if scheme in ('bearer', 'basic') else 'other')
             sys.stderr.write('%s %s %s %s%s ua=%r\n' % (self.log_date_time_string(), self.command, path[:200],
                                                          code, auth, (self.headers.get('User-Agent') or '')[:80]))
 
