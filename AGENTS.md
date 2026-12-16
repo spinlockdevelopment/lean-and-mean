@@ -135,7 +135,7 @@ Check: `curl -s -o /dev/null -w '%{http_code}' -X POST https://devmac.spindev-ap
 - Have each subagent return its machine facts for the parent to write, when upgrading many projects at once. A subagent scoped to project files drops them.
 
 ## Next
-6.6.1 is pushed with the remote connector. Service runs with `--public-host devmac.spindev-apps.com`; the user's own `cloudflared service install` runs tunnel `devmac` (route type must be HTTP to 127.0.0.1:8488). Next action: user adds the Duet connector; run the Goal check, then the two 6.6.1 checks in `AGENTS-VERIFY.md`. Then: cleanup trial in crousevfd; backlog P1.
+6.6.1 is pushed. Service runs with `--public-host devmac.spindev-apps.com`; the user's own `cloudflared service install` runs tunnel `devmac` (route type must be HTTP to 127.0.0.1:8488). Next action: user adds the Duet connector; run the Goal check, then the two 6.6.1 checks in `AGENTS-VERIFY.md`. Then: cleanup trial in crousevfd; backlog P1.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
