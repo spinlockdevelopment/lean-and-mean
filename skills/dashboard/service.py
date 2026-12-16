@@ -308,6 +308,16 @@ def public_handler(app: App, gate: Gate, host: str):
         def host_ok(self) -> bool:
             return self.headers.get('Host', '') == host
 
+        def log_request(self, code='-', size='-') -> None:
+            # Access log for connector debugging, to the service log. No query (sign-in codes),
+            # no header values: only the auth scheme on /mcp.
+            path = urllib.parse.urlsplit(self.path).path
+            auth = ''
+            if path == '/mcp':
+                auth = ' auth=' + ((self.headers.get('Authorization') or '').split(' ', 1)[0].lower() or 'none')
+            sys.stderr.write('%s %s %s %s%s ua=%r\n' % (self.log_date_time_string(), self.command, path[:200],
+                                                         code, auth, (self.headers.get('User-Agent') or '')[:80]))
+
         def signed_in(self) -> bool:
             return gate.session_ok(self.headers.get('Cookie', ''))
 

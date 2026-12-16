@@ -362,6 +362,21 @@ class Remote(unittest.TestCase):
             self.assertEqual(self.req('POST', '/login', headers=form, raw='token=wrong')[0], 403)
         self.assertEqual(self.req('POST', '/login', headers=form, raw='token=' + self.secret_token)[0], 429)
 
+    def test_access_log_hides_secrets(self):
+        import io
+        buf = io.StringIO()
+        with mock.patch('sys.stderr', buf):
+            self.rpc('tools/list')
+            self.req('POST', '/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'},
+                     {'Content-Type': 'application/json'})
+            self.req('GET', '/login?code=secretcode123')
+        log = buf.getvalue()
+        self.assertIn('POST /mcp 200 auth=bearer', log)
+        self.assertIn('POST /mcp 401 auth=none', log)
+        self.assertIn('GET /login 200', log)
+        self.assertNotIn(self.secret_token, log)
+        self.assertNotIn('secretcode123', log)
+
     def test_wrong_host_and_local_unchanged(self):
         self.assertEqual(self.req('GET', '/', headers={'Host': 'evil.example'})[0], 421)
         self.assertEqual(self.rpc('tools/list', token=None)[0], 200)
