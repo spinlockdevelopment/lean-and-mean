@@ -136,7 +136,7 @@ Check: `curl -s -o /dev/null -w '%{http_code}' -X POST https://devmac.spindev-ap
 - Have each subagent return its machine facts for the parent to write, when upgrading many projects at once. A subagent scoped to project files drops them.
 
 ## Next
-Public listener is live on devmac.spindev-apps.com; curl with the token works. claude.ai (`Claude-User`) arrives with a Bearer header that does not match, so 401. Next: user re-enters the header and reconnects; read `~/.cache/lean-and-mean/dashboard-service.log`, whose 401 lines now show `len=` (43 is right) and `doubled` or `quoted`.
+devmac.spindev-apps.com works with curl; claude.ai gets 401 (Bearer value mismatch). Next: user reconnects; read `~/.cache/lean-and-mean/dashboard-service.log` (401 lines show `len=`, 43 is right, and `doubled` or `quoted`).
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
