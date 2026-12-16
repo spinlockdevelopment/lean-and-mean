@@ -317,6 +317,11 @@ def public_handler(app: App, gate: Gate, host: str):
                 scheme = (self.headers.get('Authorization') or '').split(' ', 1)[0].lower()
                 # A bare token has no scheme word: never log a first word that is not a known scheme.
                 auth = ' auth=' + ('none' if not scheme else scheme if scheme in ('bearer', 'basic') else 'other')
+                if code == 401 and scheme == 'bearer':
+                    # The shape of a refused credential, never its value: length, doubled scheme, quotes.
+                    value = (self.headers.get('Authorization') or '').split(' ', 1)[-1].strip()
+                    auth += ' len=%d%s%s' % (len(value), ' doubled' if value.lower().startswith('bearer ') else '',
+                                             ' quoted' if value[:1] in '"\'' and value else '')
             sys.stderr.write('%s %s %s %s%s ua=%r\n' % (self.log_date_time_string(), self.command, path[:200],
                                                          code, auth, (self.headers.get('User-Agent') or '')[:80]))
 

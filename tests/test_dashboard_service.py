@@ -371,9 +371,11 @@ class Remote(unittest.TestCase):
                      {'Content-Type': 'application/json'})
             self.req('POST', '/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'},
                      {'Content-Type': 'application/json', 'Authorization': self.secret_token})  # no "Bearer "
+            self.rpc('tools/list', token='Bearer ' + self.secret_token)
             self.req('GET', '/login?code=secretcode123')
         log = buf.getvalue()
         self.assertIn('POST /mcp 401 auth=other', log)
+        self.assertIn('POST /mcp 401 auth=bearer len=%d doubled' % (len(self.secret_token) + 7), log)
         self.assertIn('POST /mcp 200 auth=bearer', log)
         self.assertIn('POST /mcp 401 auth=none', log)
         self.assertIn('GET /login 200', log)
