@@ -109,7 +109,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 ## Goal
 Claude Duet reads and edits verify and backlog items through `https://<host>/mcp`, and opens the page signed in, via a Cloudflare named tunnel.
 
-Check: `curl -s -o /dev/null -w '%{http_code}' -X POST https://<host>/mcp` prints 401, and Duet's `projects` call lists `~/src`.
+Check: `curl -s -o /dev/null -w '%{http_code}' -X POST https://devmac.spindev-apps.com/mcp` prints 401, and Duet's `projects` call lists `~/src`.
 
 ## Done
 - Tests and validate pass; committed and pushed to main (the marketplace serves main). No merge or deploy step.
@@ -135,7 +135,7 @@ Check: `curl -s -o /dev/null -w '%{http_code}' -X POST https://<host>/mcp` print
 - Have each subagent return its machine facts for the parent to write, when upgrading many projects at once. A subagent scoped to project files drops them.
 
 ## Next
-The remote connector (6.6.1, unpushed until the user says) is built and tested on loopback. Next: user runs `cloudflared tunnel login`, names a host; on their yes, create and route the tunnel, run `/lean-and-mean:dashboard ~/src public <host> lean-and-mean`, add the Duet connector. Then: cleanup trial in crousevfd; backlog P1.
+6.6.1 is pushed with the remote connector. Service runs with `--public-host devmac.spindev-apps.com`; the user's own `cloudflared service install` runs tunnel `devmac` (route type must be HTTP to 127.0.0.1:8488). Next action: user adds the Duet connector; run the Goal check, then the two 6.6.1 checks in `AGENTS-VERIFY.md`. Then: cleanup trial in crousevfd; backlog P1.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
