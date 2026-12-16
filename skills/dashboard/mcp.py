@@ -2,6 +2,7 @@
 """MCP server on stdio: list projects, read and edit their verify and backlog files.
 
 The plugin manifest starts it. One JSON-RPC message per line; logs go to stderr.
+service.py serves the same handler over HTTP with REMOTE_TOOLS, behind a bearer token.
 Python 3.9, standard library only.
 """
 from __future__ import annotations
@@ -24,6 +25,9 @@ TOOLS = [
      'inputSchema': {'type': 'object', 'properties': {
          'roots': {'type': 'array', 'items': {'type': 'string'},
                    'description': 'Folders that hold projects; default the parent of the current project'}}}},
+    {'name': 'agents',
+     'description': "A project's Goal, Check and Next from AGENTS.md.",
+     'inputSchema': {'type': 'object', 'properties': {'project': PROJECT}}},
     {'name': 'items',
      'description': "A project's AGENTS-VERIFY.md and AGENTS-BACKLOG.md items, numbered, with raw text.",
      'inputSchema': {'type': 'object', 'properties': {'project': PROJECT}}},
@@ -43,6 +47,27 @@ TOOLS = [
 ]
 
 
+# Remote: no free roots, projects only by the path or folder name `projects` returns,
+# and a single-use sign-in link for the dashboard page.
+REMOTE_PROJECT = {'type': 'string', 'description': 'Project path or folder name from projects'}
+
+
+def _remote(tool: dict) -> dict:
+    tool = json.loads(json.dumps(tool))
+    props = tool['inputSchema']['properties']
+    props.pop('roots', None)
+    if 'project' in props:
+        props['project'] = REMOTE_PROJECT
+        tool['inputSchema']['required'] = ['project'] + tool['inputSchema'].get('required', [])
+    return tool
+
+
+REMOTE_TOOLS = [_remote(t) for t in TOOLS] + [
+    {'name': 'open_dashboard',
+     'description': 'A single-use link, valid 5 minutes, that signs a browser tab in to the dashboard page.',
+     'inputSchema': {'type': 'object', 'properties': {}}}]
+
+
 def base() -> Path:
     return Path(os.environ.get('CLAUDE_PROJECT_DIR') or os.getcwd())
 
@@ -54,21 +79,25 @@ def project_dir(value) -> Path:
     return path
 
 
-def call(name: str, args: dict):
+def summary(projects: list[dict]) -> list[dict]:
+    return [{'path': p['path'], 'name': p['name'], 'layout': p['layout'], 'verify': len(p['verify']),
+             'backlog': len(p['backlog']), 'p1': sum(1 for b in p['backlog'] if b['p'] == 1),
+             'not_done': p['ship'], 'triage_due': p['triage']}
+            for p in projects if p['layout'] != 'none']
+
+
+def call(name: str, args: dict, path: Path | None = None):
+    """Run a tool. The HTTP server passes `path`, already resolved to a project it scanned."""
     if name == 'projects':
         roots = [Path(r).expanduser().resolve() for r in args.get('roots') or []]
         if not roots:
             top = dashboard.git(base(), 'rev-parse', '--show-toplevel')
             roots = [Path(top).parent if top else base().parent]
-        out = []
-        for p in dashboard.scan(roots):
-            if p['layout'] == 'none':
-                continue
-            out.append({'path': p['path'], 'layout': p['layout'], 'verify': len(p['verify']),
-                        'backlog': len(p['backlog']), 'p1': sum(1 for b in p['backlog'] if b['p'] == 1),
-                        'not_done': p['ship'], 'triage_due': p['triage']})
-        return out
-    path = project_dir(args.get('project'))
+        return summary(dashboard.scan(roots))
+    path = path or project_dir(args.get('project'))
+    if name == 'agents':
+        row = dashboard.project(path, path.parent, dashboard.BLOCK_FILE.read_text())
+        return {'project': str(path), 'goal': row['goal'], 'check': row['check'], 'next': row['next']}
     if name == 'items':
         return items(path)
     if name == 'edit':
@@ -88,7 +117,7 @@ def items(path: Path) -> dict:
     return out
 
 
-def handle(msg: dict) -> dict | None:
+def handle(msg: dict, tools: list | None = None, run=None) -> dict | None:
     method, mid, params = msg.get('method'), msg.get('id'), msg.get('params') or {}
     if mid is None:
         return None  # notification
@@ -100,10 +129,10 @@ def handle(msg: dict) -> dict | None:
     elif method == 'ping':
         result = {}
     elif method == 'tools/list':
-        result = {'tools': TOOLS}
+        result = {'tools': tools or TOOLS}
     elif method == 'tools/call':
         try:
-            data = call(str(params.get('name')), params.get('arguments') or {})
+            data = (run or call)(str(params.get('name')), params.get('arguments') or {})
             result = {'content': [{'type': 'text', 'text': json.dumps(data, ensure_ascii=False)}], 'isError': False}
         except sidefiles.EditError as e:
             result = {'content': [{'type': 'text', 'text': str(e)}], 'isError': True}

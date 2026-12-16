@@ -211,12 +211,167 @@ class Mcp(unittest.TestCase):
             replies = {r['id']: r for r in map(json.loads, out.stdout.splitlines())}
             self.assertEqual(sorted(replies), [1, 2, 3, 4, 5, 6])
             self.assertEqual(replies[1]['result']['protocolVersion'], '2025-06-18')
-            self.assertEqual([t['name'] for t in replies[2]['result']['tools']], ['projects', 'items', 'edit'])
+            self.assertEqual([t['name'] for t in replies[2]['result']['tools']], ['projects', 'agents', 'items', 'edit'])
             self.assertEqual(len(json.loads(replies[3]['result']['content'][0]['text'])['backlog']), 3)
             self.assertFalse(replies[4]['result']['isError'])
             self.assertTrue(replies[5]['result']['isError'])
             self.assertEqual(replies[6]['error']['code'], -32601)
             self.assertNotIn('second', (proj / 'AGENTS-BACKLOG.md').read_text())
+
+
+HOST = 'dash.example.com'
+
+
+class Remote(unittest.TestCase):
+    """The tunnel listener: bearer /mcp, single-use links, cookie page, scanned projects only."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        base = Path(self.temp.name)
+        self.root = base / 'src'
+        self.proj = self.root / 'proj'
+        self.proj.mkdir(parents=True)
+        (self.proj / 'AGENTS.md').write_text(AGENTS + '\n' + service.dashboard.BLOCK_FILE.read_text())
+        (self.proj / 'AGENTS-VERIFY.md').write_text(VERIFY)
+        (base / 'secret').mkdir()
+        (base / 'secret' / 'AGENTS.md').write_text(AGENTS)
+        for name, value in (('CONFIG', base / 'config'), ('TOKEN_FILE', base / 'config' / 'remote-token')):
+            p = mock.patch.object(service, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+        self.secret_token = service.make_token()
+        self.local, self.port = Http.free_port(None), Http.free_port(None)
+        ready, box = threading.Event(), {}
+
+        def up(*servers):
+            box['servers'] = servers
+            ready.set()
+        t = threading.Thread(target=service.serve, args=([self.root], self.local, up),
+                             kwargs={'public_host': HOST, 'public_port': self.port}, daemon=True)
+        with mock.patch('signal.signal'):
+            t.start()
+            ready.wait(5)
+        for srv in box['servers']:
+            self.addCleanup(srv.shutdown)
+        self.n = 0
+
+    def req(self, method, path, body=None, headers=None, raw=None):
+        c = http.client.HTTPConnection('127.0.0.1', self.port, timeout=5)
+        h = {'Host': HOST, 'X-Forwarded-For': '1.2.3.4', 'CF-Connecting-IP': '1.2.3.4'}  # a tunnel adds these
+        h.update(headers or {})
+        c.request(method, path, body=raw if raw is not None else (json.dumps(body) if body is not None else None),
+                  headers=h)
+        r = c.getresponse()
+        return r.status, r.read().decode(), r
+
+    def rpc(self, method, params=None, token=None):
+        self.n += 1
+        h = {'Content-Type': 'application/json',
+             'Authorization': 'Bearer ' + (self.secret_token if token is None else token)}
+        return self.req('POST', '/mcp', {'jsonrpc': '2.0', 'id': self.n, 'method': method, 'params': params or {}}, h)
+
+    def tool(self, name, **args):
+        status, out, _ = self.rpc('tools/call', {'name': name, 'arguments': args})
+        self.assertEqual(status, 200, out)
+        res = json.loads(out)['result']
+        return res['isError'], res['content'][0]['text']
+
+    def test_mcp_needs_bearer(self):
+        for token in ('', 'wrong', self.secret_token[:-1]):
+            status, _, r = self.rpc('tools/list', token=token)
+            self.assertEqual(status, 401, token)
+            self.assertIn('Bearer', r.getheader('WWW-Authenticate'))
+        self.assertEqual(self.rpc('tools/list')[0], 200)
+        self.assertEqual(self.req('GET', '/mcp')[0], 405)
+        self.assertEqual(self.req('GET', '/.well-known/oauth-protected-resource')[0], 404)
+        self.assertEqual(self.req('GET', '/.well-known/oauth-authorization-server')[0], 404)
+        self.assertEqual(self.rpc('tools/list', token='')[0], 401)
+        status, _, _ = self.req('POST', '/mcp', {'jsonrpc': '2.0', 'method': 'notifications/initialized'},
+                                {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.secret_token})
+        self.assertEqual(status, 202)
+
+    def test_tools_reach_scanned_projects_only(self):
+        tools = {t['name']: t for t in json.loads(self.rpc('tools/list')[1])['result']['tools']}
+        self.assertEqual(sorted(tools), ['agents', 'edit', 'items', 'open_dashboard', 'projects'])
+        self.assertNotIn('roots', tools['projects']['inputSchema']['properties'])
+        err, out = self.tool('projects', roots=[str(self.root.parent)])
+        self.assertFalse(err)
+        self.assertEqual([p['name'] for p in json.loads(out)], ['proj'])
+        err, out = self.tool('items', project='proj')
+        self.assertFalse(err, out)
+        self.assertEqual(len(json.loads(out)['verify']), 2)
+        self.assertFalse(self.tool('agents', project=str(self.proj))[0])
+        for bad in (str(self.root.parent / 'secret'), 'secret', str(self.proj) + '/../../secret', '/etc', ''):
+            err, out = self.tool('items', project=bad)
+            self.assertTrue(err, bad)
+        err, out = self.tool('edit', project='secret', file='verify', action='add', text='x')
+        self.assertTrue(err)
+        self.assertFalse((self.root.parent / 'secret' / 'AGENTS-VERIFY.md').exists())
+        err, out = self.tool('edit', project='proj', file='verify', action='pass', index=0, expect='- open it — abc1234')
+        self.assertFalse(err, out)
+        self.assertNotIn('open it', (self.proj / 'AGENTS-VERIFY.md').read_text())
+
+    def test_link_signs_in_once(self):
+        status, _, r = self.req('GET', '/')
+        self.assertEqual((status, r.getheader('Location')), (303, '/login'))
+        url = json.loads(self.tool('open_dashboard')[1])['url']
+        self.assertTrue(url.startswith('https://%s/login?code=' % HOST))
+        code = url.split('code=', 1)[1]
+        status, page, r = self.req('GET', url[len('https://' + HOST):])  # a preview: shows a button only
+        self.assertEqual(status, 200)
+        self.assertIn('value="%s"' % code, page)
+        self.assertIsNone(r.getheader('Set-Cookie'))
+        form = {'Content-Type': 'application/x-www-form-urlencoded', 'Origin': 'https://' + HOST}
+        status, _, r = self.req('POST', '/login', headers=form, raw='code=' + code)
+        self.assertEqual(status, 303)
+        cookie = r.getheader('Set-Cookie')
+        for flag in ('HttpOnly', 'Secure', 'SameSite=Lax'):
+            self.assertIn(flag, cookie)
+        self.assertEqual(self.req('POST', '/login', headers=form, raw='code=' + code)[0], 403)  # single use
+        self.assertIn('&lt;', self.req('GET', '/login?code=<x>')[1])
+        session = cookie.split(';')[0]
+        status, page, _ = self.req('GET', '/', headers={'Cookie': session})
+        self.assertEqual(status, 200)
+        page_token = re.search(r'"token": "([^"]+)"', page).group(1)
+        good = {'project': str(self.proj), 'file': 'verify', 'action': 'add', 'body': 'from the tab'}
+        h = {'Content-Type': 'application/json', 'X-LAM-Token': page_token, 'Cookie': session,
+             'Origin': 'https://' + HOST}
+        self.assertEqual(self.req('POST', '/api/edit', good, dict(h, Origin='https://evil.example'))[0], 403)
+        self.assertEqual(self.req('POST', '/api/edit', good, {k: v for k, v in h.items() if k != 'Origin'})[0], 403)
+        self.assertEqual(self.req('POST', '/api/edit', good, dict(h, Cookie='lam_session=1.x'))[0], 401)
+        self.assertEqual(self.req('POST', '/api/edit', good, h)[0], 200)
+        self.assertIn('from the tab', (self.proj / 'AGENTS-VERIFY.md').read_text())
+        service.make_token(rotate=True)  # rotation ends every session
+        self.assertEqual(self.req('GET', '/', headers={'Cookie': session})[0], 303)
+
+    def test_expired_link(self):
+        code = json.loads(self.tool('open_dashboard')[1])['url'].split('code=', 1)[1]
+        later = __import__('time').time() + service.LINK_TTL + 1
+        form = {'Content-Type': 'application/x-www-form-urlencoded', 'Origin': 'https://' + HOST}
+        with mock.patch('time.time', return_value=later):
+            self.assertEqual(self.req('POST', '/login', headers=form, raw='code=' + code)[0], 403)
+
+    def test_token_login_and_lockout(self):
+        form = {'Content-Type': 'application/x-www-form-urlencoded', 'Origin': 'https://' + HOST}
+        self.assertEqual(self.req('GET', '/login')[0], 200)
+        status, _, r = self.req('POST', '/login', headers=form, raw='token=' + self.secret_token)
+        self.assertEqual(status, 303)
+        self.assertIn('lam_session=', r.getheader('Set-Cookie'))
+        for _ in range(service.MAX_FAILS):
+            self.assertEqual(self.req('POST', '/login', headers=form, raw='token=wrong')[0], 403)
+        self.assertEqual(self.req('POST', '/login', headers=form, raw='token=' + self.secret_token)[0], 429)
+
+    def test_wrong_host_and_local_unchanged(self):
+        self.assertEqual(self.req('GET', '/', headers={'Host': 'evil.example'})[0], 421)
+        self.assertEqual(self.rpc('tools/list', token=None)[0], 200)
+        c = http.client.HTTPConnection('127.0.0.1', self.local, timeout=5)
+        c.request('GET', '/', headers={'Host': '127.0.0.1:%d' % self.local, 'X-Forwarded-For': '1.2.3.4'})
+        self.assertEqual(c.getresponse().status, 421)
+        c = http.client.HTTPConnection('127.0.0.1', self.local, timeout=5)
+        c.request('POST', '/mcp', body='{}', headers={'Host': '127.0.0.1:%d' % self.local,
+                                                       'Authorization': 'Bearer ' + self.secret_token})
+        self.assertEqual(c.getresponse().status, 403)  # no MCP on the local listener
 
 
 class RunOnce(unittest.TestCase):
@@ -261,6 +416,45 @@ class Install(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertFalse(unit.exists())
             self.assertFalse(copy.exists())
+
+    def test_public_install_keeps_settings(self):
+        if platform.system() not in ('Darwin', 'Linux'):
+            self.skipTest('install is macOS and Linux only')
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d)
+            fake = home / 'bin' / 'cloudflared'
+            fake.parent.mkdir()
+            fake.write_text('#!/bin/sh\n')
+            fake.chmod(0o755)
+            env = {'HOME': d, 'XDG_DATA_HOME': d + '/data', 'XDG_CACHE_HOME': d + '/cache',
+                   'XDG_CONFIG_HOME': d + '/config', 'LAM_SERVICE_DRY_RUN': '1',
+                   'PATH': str(fake.parent) + ':' + os.environ['PATH']}
+            run = lambda *a: subprocess.run([sys.executable, str(ROOT / 'skills/dashboard/service.py'), *a],
+                                            capture_output=True, text=True, env=dict(os.environ, **env), timeout=20)
+            mac = platform.system() == 'Darwin'
+            unit = lambda sfx: (home / 'Library/LaunchAgents' / (service.LABEL + sfx + '.plist')) if mac \
+                else home / ('config/systemd/user/lean-and-mean-dashboard%s.service' % sfx.replace('.', '-'))
+            self.assertEqual(run('install', d, '--tunnel', 'lam').returncode, 2)  # --tunnel needs --public-host
+            r = run('install', d, '--public-host', HOST, '--tunnel', 'lam')
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn('--public-host', unit('').read_text())
+            tunnel = unit('.tunnel').read_text()
+            for word in (str(fake), 'run', 'http://127.0.0.1:8488', 'lam'):
+                self.assertIn(word, tunnel)
+            if mac:
+                subprocess.run(['plutil', '-lint', str(unit('.tunnel'))], check=True, capture_output=True)
+            r = run('install', d)  # after a plugin update
+            self.assertIn('keeping public ' + HOST, r.stdout)
+            self.assertIn(HOST, unit('').read_text())
+            self.assertTrue(unit('.tunnel').exists())
+            r = run('install', d, '--no-public')
+            self.assertNotIn(HOST, unit('').read_text())
+            self.assertFalse(unit('.tunnel').exists())
+            run('install', d, '--public-host', HOST, '--tunnel', 'lam')
+            run('uninstall')  # forgets the public settings too
+            self.assertNotIn('keeping public', run('install', d).stdout)
+            self.assertFalse(unit('.tunnel').exists())
+            run('uninstall')
 
 
 if __name__ == '__main__':

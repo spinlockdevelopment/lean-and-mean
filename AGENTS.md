@@ -40,12 +40,10 @@ is met. History is `git log`.
 ## Project & Stack
 Claude Code and Codex plugin. Puts a concise-prose + YAGNI operating-mode
 block into a project's AGENTS.md (Claude loads it via a `@AGENTS.md` stub
-CLAUDE.md) so it runs natively. AGENTS.md is the handoff between sessions of
-a loop: `## Goal` with a check command, a short `## Next`, short Rules; checks
-for a person and later work sit in unloaded side files. `/endsession`
-closes a session (Rules, Next, commit, push, PR if needed), ships when the Goal is
-met, then hard-stops. The block has the model checkpoint (Next, Rules) before each commit. Full AGENTS.md review runs at next session start when
-the hook says it is due.
+CLAUDE.md). AGENTS.md is the handoff of a session loop: Goal with a check,
+short Next and Rules; side files hold person checks and later work.
+`/endsession` closes a session and ships when the Goal is met. The full
+review runs at session start when the hook says it is due.
 v6.6.1, packaged for Codex with a portable manifest and repo marketplace.
 - POSIX sh (one hook), Markdown skills, JSON manifests, one TSX function-hooks module and one stdio MCP server (Claude only). Python stdlib tests for the hook; `claude plugin test` for the module.
 - Version bump in the portable manifest and three legacy manifests together. Breaking behavior → major.
@@ -78,8 +76,8 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 | `skills/triage/SKILL.md` | `/lean-and-mean:triage`: the model-only triage steps through the dashboard MCP tools; user-invoked only |
 | `skills/cleanup/SKILL.md`, `scan.py` | `/lean-and-mean:cleanup`: `scan.py` (stdlib, read-only) classifies branches and worktrees as merged, squash-merged or unmerged; the skill deletes on a yes and records plans for the rest; user-invoked only |
 | `skills/dashboard/SKILL.md`, `dashboard.py`, `dashboard.html` | `/lean-and-mean:dashboard`: scans projects with the hook's checks, fills the template; `snapshot` writes a static page; user-invoked only |
-| `skills/dashboard/service.py` | Live dashboard on 127.0.0.1:8487: run once (`start`/`stop`) or `install` (copy + launchd or `systemd --user`); writes need Host, Origin, token |
-| `skills/dashboard/sidefiles.py`, `mcp.py` | Line-span side-file editor (`expect` refuses stale edits); stdio MCP `projects`, `items`, `edit` (Claude, `mcpServers` in `.claude-plugin/plugin.json`) |
+| `skills/dashboard/service.py` | Live dashboard on 127.0.0.1:8487: run once or `install` (launchd or `systemd --user`); `--public-host` adds an 8488 listener for a Cloudflare tunnel unit: bearer `/mcp`, cookie page |
+| `skills/dashboard/sidefiles.py`, `mcp.py` | Line-span side-file editor (`expect` refuses stale edits); MCP `projects`, `agents`, `items`, `edit` on stdio (Claude) and, as `REMOTE_TOOLS`, over HTTP |
 | `skills/share/SKILL.md`, `share.py` | `/lean-and-mean:share <port> [minutes]`: stdlib Python runs `cloudflared` → PIN gate on 127.0.0.1 → the app, detached; replies local URL, public link, PIN, expiry; model-invocable so orchestrated sessions can use it |
 | `skills/statusline/SKILL.md` | `/lean-and-mean:statusline`: copies `extras/statusline.sh` and sets `statusLine`; user-invoked only |
 | `skills/*/agents/openai.yaml` | Codex metadata for `$endsession`, `$triage`, `$cleanup`, `$dashboard` and `$share` |
@@ -90,7 +88,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 | `tests/cache.test.ts`, `tests/band-module.test.tsx` | Unit and module tests for the Session Status Mod (`claude plugin test .`) |
 | `tests/test_cleanup.py` | Cleanup scanner on a scratch repo with a bare origin: merge kinds, conflicts, worktree handoff, app worktrees, remote-only |
 | `tests/test_dashboard.py` | Dashboard: one fixture per layout, nesting, worktree rows, HTML escaping, parity with the hook |
-| `tests/test_dashboard_service.py` | Side-file edits, HTTP refusals, MCP stdio, run once, install (dry run) |
+| `tests/test_dashboard_service.py` | Side-file edits, HTTP refusals, MCP stdio and remote auth, run once, install (dry run) |
 | `tests/test_share.py` | Share PIN gate against a local origin: PIN page, cookie on every request, lockout, expiry, open redirect, WebSocket, CLI start/list/stop |
 | `tests/test_statusline.py` | Status line rate-limit segments: both windows, one window |
 | `tests/test_session_start.py`, `tests/fixtures/block-5.24.0.md` | Hook tests: both hosts, stub check, 3.x, 5.6 and 5.24 layouts, word cap, triage nudge, status line note; fake HOME |
@@ -107,6 +105,11 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 | `docs/style.css` | Shared Pages styles |
 | `.claude-plugin/`, `.codex-plugin/` | Claude manifests and Codex compatibility manifest; versions must match the portable manifest |
 | `AGENTS.md`, `CLAUDE.md` | This file, committed; CLAUDE.md is the `@AGENTS.md` stub |
+
+## Goal
+Claude Duet reads and edits verify and backlog items through `https://<host>/mcp`, and opens the page signed in, via a Cloudflare named tunnel.
+
+Check: `curl -s -o /dev/null -w '%{http_code}' -X POST https://<host>/mcp` prints 401, and Duet's `projects` call lists `~/src`.
 
 ## Done
 - Tests and validate pass; committed and pushed to main (the marketplace serves main). No merge or deploy step.
@@ -132,7 +135,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Have each subagent return its machine facts for the parent to write, when upgrading many projects at once. A subagent scoped to project files drops them.
 
 ## Next
-6.6.0 is released and installed as a login service on 127.0.0.1:8487 over `~/src`; its logout check waits in `AGENTS-VERIFY.md`. 6.6.1 (dashboard accordion cards) is committed, unpushed until the user says; then reinstall the service. Next action: first real `/lean-and-mean:cleanup` run in crousevfd (two unmerged branches); then backlog P1, `/endsession` on a 5.x-layout file. The explainer trial backlog item looks done.
+The remote connector (6.6.1, unpushed until the user says) is built and tested on loopback. Next: user runs `cloudflared tunnel login`, names a host; on their yes, create and route the tunnel, run `/lean-and-mean:dashboard ~/src public <host> lean-and-mean`, add the Duet connector. Then: cleanup trial in crousevfd; backlog P1.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
