@@ -129,10 +129,11 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Change a hook check in `skills/dashboard/dashboard.py` too. `tests/test_dashboard.py` runs the hook on the same fixtures and fails on drift.
 - Route a tunnel to the public listener as `http://127.0.0.1:<port>`. It serves plain HTTP on IPv4.
 - Keep the dashboard's `Referrer-Policy` off `no-referrer`: browsers then post forms with `Origin: null`.
+- Test public-listener sign-in live through the tunnel, after `install` from the plugin copy. Locally it lacks the https Origin and Secure cookie.
 - Have each subagent return its machine facts for the parent to write when upgrading many projects; scoped subagents drop them.
 
 ## Next
-6.8.0 closes five backlog items: `Not done:` only from step 10, review-pass routes, Windows pane path, `POST /` hint, and the dashboard's behind-the-plugin notice. No Goal is set. Next: pick one from `AGENTS-BACKLOG.md`; triage is due.
+6.8.0 is shipped and live: the plugin and the dashboard service both run it, and tunnel sign-in, edits, `POST /` and `/mcp` auth all pass. No Goal is set. Next: pick the next Goal from `AGENTS-BACKLOG.md` (11 items, 6 of them `Decide:`), or triage in the dashboard first.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
