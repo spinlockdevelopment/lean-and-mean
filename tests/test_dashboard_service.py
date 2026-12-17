@@ -322,7 +322,11 @@ class Remote(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn('value="%s"' % code, page)
         self.assertIsNone(r.getheader('Set-Cookie'))
+        # Under no-referrer a browser posts the form with `Origin: null`, which the check refuses.
+        self.assertEqual(r.getheader('Referrer-Policy'), 'same-origin')
         form = {'Content-Type': 'application/x-www-form-urlencoded', 'Origin': 'https://' + HOST}
+        for bad in ('null', 'https://evil.example', 'http://' + HOST):
+            self.assertEqual(self.req('POST', '/login', headers=dict(form, Origin=bad), raw='code=' + code)[0], 403)
         status, _, r = self.req('POST', '/login', headers=form, raw='code=' + code)
         self.assertEqual(status, 303)
         cookie = r.getheader('Set-Cookie')

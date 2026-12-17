@@ -44,7 +44,7 @@ CLAUDE.md). AGENTS.md is the handoff of a session loop: Goal with a check,
 short Next and Rules; side files hold person checks and later work.
 `/endsession` closes a session and ships when the Goal is met. The full
 review runs at session start when the hook says it is due.
-v6.6.1, packaged for Codex with a portable manifest and repo marketplace.
+v6.7.0, packaged for Codex with a portable manifest and repo marketplace.
 - POSIX sh (one hook), Markdown skills, JSON manifests, one TSX function-hooks module and one stdio MCP server (Claude only). Python stdlib tests for the hook; `claude plugin test` for the module.
 - Version bump in the portable manifest and three legacy manifests together. Breaking behavior → major.
 - Hook stays POSIX sh, under 35 lines, zero output in the common case.
@@ -133,10 +133,11 @@ Check: `curl -s -o /dev/null -w '%{http_code}' -X POST https://devmac.spindev-ap
 - Mods, plugin agents and the status line: read [agents-mods.md](agents-mods.md) first.
 - Change a hook check in `skills/dashboard/dashboard.py` too. `tests/test_dashboard.py` runs the hook on the same fixtures and fails on drift.
 - Route a tunnel to the public listener as `http://127.0.0.1:<port>`. It serves plain HTTP on IPv4.
+- Keep the dashboard's `Referrer-Policy` off `no-referrer`. Under it a browser posts forms with `Origin: null`, and the Origin check refuses sign-in.
 - Have each subagent return its machine facts for the parent to write, when upgrading many projects at once. A subagent scoped to project files drops them.
 
 ## Next
-claude.ai connector works (200s from `Claude-User`); its Server URL must end in `/mcp`, the root path 404s. Next: confirm Duet's `projects` call lists `~/src`, then `/endsession` to ship.
+claude.ai connector works (200s from `Claude-User`); its Server URL must end in `/mcp`, the root path 404s. Link sign-in and edits work through the tunnel (6.7.0). Next: confirm Duet's `projects` call lists `~/src`, then `/endsession` to ship.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
