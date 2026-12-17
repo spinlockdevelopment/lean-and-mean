@@ -61,6 +61,9 @@ class SessionStart(unittest.TestCase):
             (self.block + '\n## Next\nNot done: merge PR #7 — auto close\n- P1 — x\n', 'opens with "Not done:"'),
             (self.block + '\n## Next\nUnpushed: main — 403\nNot done: merge PR #7\n', 'opens with "Not done:"'),
             (self.block + '\n## Next\nShip the pane.\n- P1 — x\nNot done: later\n', ''),
+            # An unfinished session (unmet Goal, Done beyond the push) hands off in plain words: no ship offer.
+            (self.block + '\n## Goal\nShip the pane.\n\n## Done\n- Merge the PR.\n\n## Next\n'
+             'The pane draws; wire the button next.\n- P1 — x\n', ''),
         ]
         for host in ('claude', 'codex'):
             for content, expected in cases:

@@ -44,7 +44,7 @@ CLAUDE.md). AGENTS.md is the handoff of a session loop: Goal with a check,
 short Next and Rules; side files hold person checks and later work.
 `/endsession` closes a session and ships when the Goal is met. The full
 review runs at session start when the hook says it is due.
-v6.7.0, packaged for Codex with a portable manifest and repo marketplace.
+v6.8.0, packaged for Codex with a portable manifest and repo marketplace.
 - POSIX sh (one hook), Markdown skills, JSON manifests, one TSX function-hooks module and one stdio MCP server (Claude only). Python stdlib tests for the hook; `claude plugin test` for the module.
 - Version bump in the portable manifest and three legacy manifests together. Breaking behavior → major.
 - Hook stays POSIX sh, under 35 lines, zero output in the common case.
@@ -132,7 +132,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Have each subagent return its machine facts for the parent to write when upgrading many projects; scoped subagents drop them.
 
 ## Next
-Remote dashboard Goal met and shipped in 6.7.0: claude.ai reaches the MCP tools at `https://devmac.spindev-apps.com/mcp` (the URL must end in `/mcp`), and link sign-in works through the tunnel. No Goal is set. Next: pick the next Goal from `AGENTS-BACKLOG.md`; triage is due (6 checks, 18+ items).
+6.8.0 closes five backlog items: `Not done:` only from step 10, review-pass routes, Windows pane path, `POST /` hint, and the dashboard's behind-the-plugin notice. No Goal is set. Next: pick one from `AGENTS-BACKLOG.md`; triage is due.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make

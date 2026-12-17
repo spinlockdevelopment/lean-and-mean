@@ -83,9 +83,9 @@ production and obeys a project Rule that wants a yes first.
    needs one.` and say so once in the summary.
 6. **Next** — delete what is under `## Next` and write the handoff from
    scratch, under 150 words: where the work stands, the next action, what
-   blocks it. Complete → also delete the `## Goal` section: it is met. Not complete and `## Done` lists more than the push → first
-   line `Not done: <remaining Done items, with PR numbers> — <why>`; the next
-   session start offers to ship them. Other work that came up →
+   blocks it. Complete → also delete the `## Goal` section: it is met. Never
+   write a `Not done:` line here: only step 10 writes it, for complete work
+   it could not ship, and the next session start offers to ship it. Other work that came up →
    `AGENTS-BACKLOG.md`, one line each, `- P<1-3> — <item>`, sorted; delete
    backlog items this session finished. A question for the user goes in the
    summary, and in the handoff only when it blocks the next action. Never
@@ -163,7 +163,7 @@ Updated:
 - <selected filename>: <rules added or replaced, review flagged>
 - Committed: <short hash and subject>
 - Pushed: <branch>, PR <url>, or "Not pushed: <reason>"
-- Shipped: <merged PR, branches deleted, deployed where>, or "Not done: <what remains and why>"
+- Shipped: <merged PR, branches deleted, deployed where>, "Not done: <what remains and why>", or "Not shipped: the session is not complete"
 
 For you:
 - <each new check added to AGENTS-VERIFY.md, each open question, each machine fact added to the user-level file>

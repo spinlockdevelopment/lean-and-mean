@@ -78,7 +78,7 @@ class App:
         self.known = {p['path']: Path(p['path']) for p in projects}
         return {'version': dashboard.version(), 'roots': [str(r) for r in self.roots],
                 'generated': dt.datetime.now().astimezone().isoformat(timespec='seconds'),
-                'projects': projects, 'live': {'token': self.token}}
+                'projects': projects, 'live': {'token': self.token}, 'newer': dashboard.newer_plugin()}
 
     def resolve(self, value) -> Path:
         """A scanned project by path or unique folder name (remote callers)."""
@@ -365,6 +365,8 @@ def public_handler(app: App, gate: Gate, host: str):
                 return self.mcp()
             if path == '/login':
                 return self.login()
+            if path in ('/', '/index.html'):  # a connector URL without the path
+                return self.json(404, {'error': 'not found; the MCP endpoint is https://%s/mcp' % host})
             if path != '/api/edit':
                 return self.json(404, {'error': 'not found'})
             if self.headers.get('Origin') != origin:

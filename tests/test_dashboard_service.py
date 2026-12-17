@@ -23,6 +23,15 @@ BACKLOG = ('# Backlog — later work, P1 to P3\n\n'
            '<!-- keep me -->\n'
            '- P3 — third\n')
 VERIFY = '# Verify — checks only a person can make\n\n- open it — abc1234\n- tap it\n  on the phone — 6.5.0\n'
+
+
+def setUpModule():
+    # Never this machine's real plugin registry: the page's behind notice would depend on it.
+    p = mock.patch.object(service.dashboard, 'REGISTRY', Path(tempfile.gettempdir()) / 'lam-no-registry.json')
+    p.start()
+    unittest.addModuleCleanup(p.stop)
+
+
 AGENTS = '# X\n\n## Next\nWork.\n\n## Notes & Pointers\n- [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make\n- History: `git log`.\n'
 
 
@@ -349,6 +358,12 @@ class Remote(unittest.TestCase):
         service.make_token(rotate=True)  # rotation ends every session
         self.assertEqual(self.req('GET', '/', headers={'Cookie': session})[0], 303)
 
+    def test_post_root_points_to_mcp(self):
+        status, body, _ = self.req('POST', '/', {})
+        self.assertEqual(status, 404)
+        self.assertIn('https://%s/mcp' % HOST, json.loads(body)['error'])
+        self.assertEqual(self.req('POST', '/', {}, {'Host': 'evil.example'})[0], 421)
+
     def test_expired_link(self):
         code = json.loads(self.tool('open_dashboard')[1])['url'].split('code=', 1)[1]
         later = __import__('time').time() + service.LINK_TTL + 1
@@ -396,6 +411,35 @@ class Remote(unittest.TestCase):
         c.request('POST', '/mcp', body='{}', headers={'Host': '127.0.0.1:%d' % self.local,
                                                        'Authorization': 'Bearer ' + self.secret_token})
         self.assertEqual(c.getresponse().status, 403)  # no MCP on the local listener
+
+
+class Behind(unittest.TestCase):
+    """The page flags a service copy older than the installed plugin, and only that."""
+
+    def newer(self, registry, mine='6.7.0'):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / 'installed_plugins.json'
+            if registry is not None:
+                f.write_text(registry if isinstance(registry, str) else json.dumps(registry))
+            with mock.patch.object(service.dashboard, 'REGISTRY', f), \
+                    mock.patch.object(service.dashboard, 'version', return_value=mine):
+                return service.dashboard.newer_plugin()
+
+    def test_versions(self):
+        reg = lambda *vs: {'plugins': {'lean-and-mean@lean-and-mean': [{'version': v} for v in vs]}}
+        self.assertEqual(self.newer(reg('6.8.0')), '6.8.0')
+        self.assertEqual(self.newer(reg('6.10.0'), mine='6.9.0'), '6.10.0')  # numbers, not strings
+        self.assertEqual(self.newer(reg('6.6.1', '6.8.0')), '6.8.0')
+        self.assertIsNone(self.newer(reg('6.7.0')))
+        self.assertIsNone(self.newer(reg('6.6.1')))  # a repo copy ahead of the plugin stays quiet
+        for bad in (None, 'not json', {}, {'plugins': {}}, reg(), {'plugins': {'lean-and-mean@lean-and-mean': 3}}):
+            self.assertIsNone(self.newer(bad))
+
+    def test_page_notice(self):
+        page = service.dashboard.render({'version': '6.7.0', 'newer': '6.8.0', 'roots': [], 'projects': [],
+                                         'generated': '2026-01-01T00:00:00+00:00'})
+        self.assertIn('id="behind"', page)
+        self.assertIn('/lean-and-mean:dashboard install', page)
 
 
 class RunOnce(unittest.TestCase):

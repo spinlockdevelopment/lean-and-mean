@@ -75,6 +75,9 @@ read on demand.
    dropping an open item. A `Not done:` or `Unpushed:` lead line stays the
    first line of Next:
    - a check or test only a person can make → `AGENTS-VERIFY.md`;
+   - a check a command can make → the Goal's `Check:` when it proves the
+     Goal; else run it now: passes → delete, fails → `AGENTS-BACKLOG.md` as
+     the fix, naming the command;
    - later work, an open decision, a question → `AGENTS-BACKLOG.md`;
    - a deployed-state snapshot (versions, hashes, ids) → the command that
      reads it, under Commands, or delete;
@@ -95,7 +98,10 @@ read on demand.
    - true but only for one area (a device, a service, one tool, one screen)
      → move to `agents-<area>.md`, one pointer line in Rules: `- <area>: read
      [agents-<area>.md](agents-<area>.md) first.` A mistake that recurs
-     across areas stays in Rules. Pointer lines count toward the budget.
+     across areas stays in Rules. Pointer lines count toward the budget;
+   - a general lesson about how to work, true in any project but not about
+     this machine or host → delete it here and list it after the report
+     line as `General lessons (not stored):`, for the user to place.
    Still over the Rules budget → drop the weakest; never combine separate
    rules into one bullet to fit.
 7. Prune the rest — cut, never rewrite longer: restates the code; stale

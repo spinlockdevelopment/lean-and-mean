@@ -3,7 +3,7 @@ import type { Engine, Register } from 'claude-code'
 
 import type { DayBase, NextItem, Place, Task, Usage } from '../types'
 import { BAR_CELLS, BUSY_CELLS, BUSY_COLOR, BUSY_HEX, CACHE_TTL_MS, autoEndDue, barCells, barSvg, busySvg, cacheCold, cacheLabel, contextLabel, dayKey, limitTitle, meterLabel, rebase, resetIn } from './cache'
-import { nextItems, verifyItems } from './next'
+import { base, nextItems, verifyItems } from './next'
 import { applyPlan } from './plan'
 
 const cacheAt = atom({ plugin: 'lean-and-mean', key: 'cacheAt' } as const, null)
@@ -53,8 +53,6 @@ async function openPane($: Engine) {
   // Unasked (start, attach) it can wait undrawn under the column floor; the next real prompt asks again, which places it.
   if (r && !r.isPlaced) $.ui.toast(`Session pane waits: ${r.reason}`)
 }
-
-const base = (p: string) => p.replace(/\/+$/, '').split('/').pop() || p
 
 // Project is the main tree's folder; a worktree shows its own folder beside the branch.
 // Next and the open checks come from AGENTS.md and AGENTS-VERIFY.md at the main tree's root.

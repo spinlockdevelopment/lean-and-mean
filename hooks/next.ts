@@ -48,3 +48,8 @@ export function verifyItems(md: string, max = 96): string[] {
     return t.length <= max ? t : t.slice(0, t.lastIndexOf(' ', max - 1)) + '…'
   })
 }
+
+// The last folder of a path, POSIX or Windows (`C:\src\app\` → `app`); trailing separators dropped.
+export function base(p: string): string {
+  return p.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || p
+}

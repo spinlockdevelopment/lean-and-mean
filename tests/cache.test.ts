@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { autoEndDue, barCells, barSvg, cacheLabel, contextLabel, dayKey, rebase, resetIn } from '../hooks/cache'
-import { brief, nextItems, verifyItems } from '../hooks/next'
+import { base, brief, nextItems, verifyItems } from '../hooks/next'
 import { applyPlan } from '../hooks/plan'
 
 test('autoEndDue at 5 minutes left', async () => {
@@ -95,4 +95,13 @@ test('verifyItems: one line per bullet, status tail and backticks dropped, long 
   expect(got[2].length).toBeLessThanOrEqual(96)
   expect(got[2].endsWith('word…')).toBe(true)
   expect(verifyItems('# Verify\n')).toEqual([])
+})
+
+test('base: last folder of a POSIX or Windows path', () => {
+  expect(base('/Users/me/src/app')).toBe('app')
+  expect(base('/Users/me/src/app/')).toBe('app')
+  expect(base('C:\\Users\\me\\src\\app')).toBe('app')
+  expect(base('C:\\Users\\me\\src\\app\\')).toBe('app')
+  expect(base('C:/Users/me/src/app')).toBe('app')
+  expect(base('/')).toBe('/')
 })
