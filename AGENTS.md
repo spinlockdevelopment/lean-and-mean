@@ -133,7 +133,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Have each subagent return its machine facts for the parent to write when upgrading many projects; scoped subagents drop them.
 
 ## Next
-6.8.0 is shipped and live: the plugin and the dashboard service both run it, and tunnel sign-in, edits, `POST /` and `/mcp` auth all pass. No Goal is set. Next: pick the next Goal from `AGENTS-BACKLOG.md` (11 items, 6 of them `Decide:`), or triage in the dashboard first.
+6.8.0 is shipped and live: the plugin and the dashboard service both run it, and tunnel sign-in, edits, `POST /` and `/mcp` auth all pass. No Goal is set. Next: pick the next Goal from `AGENTS-BACKLOG.md` (11 items, 6 `Decide:`), or triage first.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
