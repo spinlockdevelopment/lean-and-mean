@@ -106,11 +106,6 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 | `.claude-plugin/`, `.codex-plugin/` | Claude manifests and Codex compatibility manifest; versions must match the portable manifest |
 | `AGENTS.md`, `CLAUDE.md` | This file, committed; CLAUDE.md is the `@AGENTS.md` stub |
 
-## Goal
-Claude Duet reads and edits verify and backlog items through `https://<host>/mcp`, and opens the page signed in, via a Cloudflare named tunnel.
-
-Check: `curl -s -o /dev/null -w '%{http_code}' -X POST https://devmac.spindev-apps.com/mcp` prints 401, and Duet's `projects` call lists `~/src`.
-
 ## Done
 - Tests and validate pass; committed and pushed to main (the marketplace serves main). No merge or deploy step.
 
@@ -137,7 +132,7 @@ Check: `curl -s -o /dev/null -w '%{http_code}' -X POST https://devmac.spindev-ap
 - Have each subagent return its machine facts for the parent to write when upgrading many projects; scoped subagents drop them.
 
 ## Next
-claude.ai connector works; its URL must end in `/mcp`. Link sign-in and edits work through the tunnel. Next: confirm Duet's `projects` call lists `~/src`, then `/endsession` to ship.
+Remote dashboard Goal met and shipped in 6.7.0: claude.ai reaches the MCP tools at `https://devmac.spindev-apps.com/mcp` (the URL must end in `/mcp`), and link sign-in works through the tunnel. No Goal is set. Next: pick the next Goal from `AGENTS-BACKLOG.md`; triage is due (6 checks, 18+ items).
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make

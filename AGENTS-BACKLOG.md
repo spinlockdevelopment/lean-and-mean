@@ -18,3 +18,4 @@
 - P3 — Decide: move the Pages site to the explainer kit (`.pages/compare.html` shows both).
 - P3 — Decide: log `rate_limits.five_hour.used_percentage` with a timestamp from `extras/statusline.sh`.
 - P3 — The installed dashboard service checks projects against its own copy of the block until `install` reruns: have the page or the hook flag a version behind the plugin.
+- P3 — Public listener: answer `POST /` with a 404 body that points to `/mcp`, so a connector URL without the path explains itself.
