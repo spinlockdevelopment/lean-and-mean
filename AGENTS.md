@@ -136,7 +136,7 @@ Check: `curl -s -o /dev/null -w '%{http_code}' -X POST https://devmac.spindev-ap
 - Have each subagent return its machine facts for the parent to write, when upgrading many projects at once. A subagent scoped to project files drops them.
 
 ## Next
-devmac.spindev-apps.com works with curl; claude.ai gets 401 (Bearer value mismatch). Next: user reconnects; read `~/.cache/lean-and-mean/dashboard-service.log` (401 lines show `len=`, 43 is right, and `doubled` or `quoted`).
+claude.ai connector works (200s from `Claude-User`); its Server URL must end in `/mcp`, the root path 404s. Next: confirm Duet's `projects` call lists `~/src`, then `/endsession` to ship.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
