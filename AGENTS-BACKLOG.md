@@ -2,6 +2,7 @@
 
 - P1 — Run the new auto close and `/endsession checkpoint` once each in a real project and fix what is unclear.
 - P1 — Decide: Codex session info as a `$session` status skill (text, works today) or an MCP `openai/ui` side panel (no bars; test that Codex shows it first).
+- P2 — Run `/endsession` on a GitHub branch whose PR was squash-merged and confirm it lands on main; 6.8.1 tested this only without `gh`.
 - P2 — Checkpoint near the context limit: the band fires only on the cache timer.
 - P2 — A/B one UI polish prompt with and without the block, to see whether the block still holds libraries back.
 - P2 — The review pass moves long detail to `agents-<area>.md` files without pruning them: decide whether those files get a cap.

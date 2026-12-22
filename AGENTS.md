@@ -133,7 +133,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Have each subagent return its machine facts for the parent to write when upgrading many projects; scoped subagents drop them.
 
 ## Next
-6.8.1 makes `/endsession` and cleanup land on the default branch; update the installed plugin to it. No Goal is set. Next: pick the next Goal from `AGENTS-BACKLOG.md` (11 items, 6 `Decide:`), or triage first.
+6.8.1 is on main: `/endsession` and cleanup land on the default branch when the branch is merged. No Goal is set. Next: run `claude plugin update lean-and-mean@lean-and-mean`, then pick the next Goal from `AGENTS-BACKLOG.md`, or triage first.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
