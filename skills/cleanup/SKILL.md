@@ -15,18 +15,24 @@ the default branch already holds, and only on the user's yes.
 ## 1. Gather
 
 1. `git -C <root> fetch --prune origin` (no remote → skip it, say so).
-2. `python3 <this skill's folder>/scan.py <root>` → JSON with `default`,
+2. Land on the default branch, best effort, so the plan is written there and
+   the branch you were on can be offered too. In the main checkout, on another
+   branch, with `git status --porcelain --untracked-files=no` empty →
+   `git fetch origin <default>:<default>`, then `git switch <default>`.
+   Already on the default branch and clean → `git pull --ff-only`. Refused,
+   uncommitted changes, or a linked worktree → stay, go on, and say why in
+   the report. Never stash or force.
+3. `python3 <this skill's folder>/scan.py <root>` → JSON with `default`,
    `base` (the ref compared against, usually `origin/<default>`), `worktrees`
    and `branches`. Each branch has `state`: `merged` (an ancestor of base),
    `squash-merged` (its changes are already in base: squash, rebase or
    cherry-pick), or `unmerged`. A `remote_only` branch is named
    `origin/<name>`; git commands on the remote use the bare `<name>`.
-3. `origin` is a GitHub repo and `gh` works for it → one call:
+4. `origin` is a GitHub repo and `gh` works for it → one call:
    `gh pr list --state all --limit 200 --json number,state,headRefName,headRefOid,url`.
    A branch whose PR is `MERGED` with `headRefOid` equal to the branch tip
    counts as `squash-merged` too.
-4. `local_default_behind` > 0 → say the local default branch is behind; do
-   not pull unless asked.
+5. `local_default_behind` still > 0 → say the local default branch is behind.
 
 ## 2. Judge the unmerged ones
 
@@ -99,7 +105,7 @@ plan). Never push here.
 
 ## 5. Report
 
-Lines: deleted (with tip shas), kept and why (app worktrees: point to
+Lines: the branch you are on now (the default, or why not), deleted (with tip shas), kept and why (app worktrees: point to
 Settings › System › Storage), each unmerged branch with its
 verdict and where its plan went (Next or backlog). Then ask whether to start
 the plan in Next now.

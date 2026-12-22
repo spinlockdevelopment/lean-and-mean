@@ -45,6 +45,30 @@ yes before each merge or deploy. `auto` and `checkpoint` ask nothing and are
 not a yes: `checkpoint` never merges or deploys, and `auto` never deploys to
 production and obeys a project Rule that wants a yes first.
 
+## Land on the default branch
+
+Notes written on a branch that is already merged need a new PR. So land
+first, before any file is written, in every mode; and again after a merge in
+step 10. Best effort: a refusal never stops the pass. Never stash, force or
+discard; stay on the branch and give the reason in the summary.
+
+- Already on the default branch, no Git or no `origin` → nothing to do.
+- `git fetch --prune origin`. The branch is **merged** when its PR is
+  `MERGED` with `headRefOid` equal to HEAD (`gh pr view <branch> --json
+  state,headRefOid`; squash merges show only here), or HEAD is an ancestor of
+  `origin/<default>`. Commits after the merged tip that touch only the
+  context file and its side files still count: `git reset --soft
+  <headRefOid>` turns them into uncommitted edits that move along (landing
+  then refused → `git reset --soft` back to the old HEAD).
+- Not merged, or uncommitted changes to any other file → stay: that work and
+  its Next belong to this branch.
+- Merged, and the default branch is checked out in another worktree → only
+  `git switch --detach origin/<default>`. Step 9 then pushes with `git push
+  origin HEAD:<default>`.
+- Merged otherwise → `git fetch origin <default>:<default>` first (a plain switch
+  refuses when the local default is behind and notes are uncommitted), then
+  `git switch <default>`.
+
 ## Pass
 
 1. No context file, or `CLAUDE.md` is not the stub → run `/lean-and-mean`,
@@ -108,19 +132,22 @@ production and obeys a project Rule that wants a yes first.
 9. **Push** — no remote → skip. Use the push command the context file names,
    if any, else `git push` (`-u origin <branch>` when no upstream).
    - On a non-default branch: push, then open a PR with `gh pr create --fill`
-     unless one is already open for the branch.
-   - On the default branch: push. Rejected as protected or requiring a PR →
+     unless one is already open for the branch. No commits beyond
+     `origin/<default>` or beyond its merged PR → no PR, and do not offer one.
+   - On the default branch, or detached at it: push. Rejected as protected or requiring a PR →
      a PR this session worked on is still open, its branch is not checked
      out in another worktree, and the default branch is one commit ahead of
      its upstream → switch to that branch, cherry-pick the commit, push,
      switch back (conflict → abort, take the next path); else create
      `session/<YYYY-MM-DD>-<short-topic>`, push it, open a PR. Either way,
-     then `git reset --keep @{u}` on the default branch so it matches the
+     then `git reset --keep origin/<default>` on the default branch so it matches the
      remote again. A typed run merges a PR that changes only the context
      file and its side files now, per step 10's merge steps: notes, not
      shipping. On `auto` or `checkpoint`, a commit that changes only those
      files and has no open PR of this session to join stays local instead:
      no branch, no PR, no `Not done:` line. It rides with the next push.
+     Detached → `git switch -c session/<YYYY-MM-DD>-<short-topic>` so a
+     branch holds the commit.
    - Rejected as behind the remote → stop and report; never force-push or
      rebase.
    - Any other failure (auth, network) → one attempt only; report it and put
@@ -136,8 +163,10 @@ production and obeys a project Rule that wants a yes first.
    Run the `## Done` items in order, using only
    commands written in `## Done` or `## Commands`; never infer a merge or
    deploy from CI files or scripts. Merging a PR: `gh pr merge` with the
-   strategy `## Done` names (default `--squash`) and `--delete-branch`, then on
-   the default branch `git pull`, `git fetch --prune`, and `git branch -d`
+   strategy `## Done` names (default `--squash`) and `--delete-branch` (an error
+   after the merge, such as a branch in use by a worktree → check `gh pr view
+   --json state`; `MERGED` is success), then land on the default branch as
+   above, `git pull --ff-only`, and `git branch -d`
    (never `-D`) every local branch `git branch --merged` lists, except the
    default; a `-d` refusal goes in the summary, never stops the chain.
    Squash-merged older branches and other remote branches stay; `/lean-and-mean:cleanup` clears them. Any other
@@ -163,6 +192,7 @@ Updated:
 - <selected filename>: <rules added or replaced, review flagged>
 - Committed: <short hash and subject>
 - Pushed: <branch>, PR <url>, or "Not pushed: <reason>"
+- Now on: <default branch>, "detached at <default branch>, which is open in <worktree path>", or "Still on <branch>: <unmerged or uncommitted work, or why the switch was refused>"
 - Shipped: <merged PR, branches deleted, deployed where>, "Not done: <what remains and why>", or "Not shipped: the session is not complete"
 
 For you:
