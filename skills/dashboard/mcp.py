@@ -21,7 +21,9 @@ PROTOCOLS = ('2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05')
 PROJECT = {'type': 'string', 'description': 'Project folder; default the current project'}
 TOOLS = [
     {'name': 'projects',
-     'description': 'Projects under folders, with verify, backlog and P1 counts.',
+     'description': ('Projects under folders, with verify, backlog and P1 counts. focus is the user\'s mark: work on '
+                     'forefront projects first; leave back_burner ones alone unless the user names one (only path, '
+                     'name and focus are listed for them); null is unmarked.'),
      'inputSchema': {'type': 'object', 'properties': {
          'roots': {'type': 'array', 'items': {'type': 'string'},
                    'description': 'Folders that hold projects; default the parent of the current project'}}}},
@@ -72,11 +74,17 @@ def _loop(name: str, description: str) -> dict:
 LOOP_TOOLS = [
     _loop('loop_start', 'Start the agent loop on a project: a Claude run does ## Next (or the top P1 backlog item), '
                         'endsession closes it, the next run starts. Only for projects the user turned the loop on for.'),
-    _loop('loop_status', 'The loop on a project: current step, last summary, open questions, PR links, denied '
-                         'actions, plan usage, and why it stopped.'),
+    _loop('loop_status', 'The loop on a project: what the running step does now (live), last summary, open questions, '
+                         'PR links, denied actions, plan usage, why it stopped, and time, tokens and list price for the '
+                         'last runs, in total and per merged pull request.'),
     _loop('loop_stop', 'End the running step, close the session with endsession, and stop. The work is kept.')]
 
 REMOTE_TOOLS = [_remote(t) for t in TOOLS] + LOOP_TOOLS + [
+    {'name': 'sessions',
+     'description': ('Open Claude sessions in the projects: status, idle minutes, prompt cache warm or cold, context '
+                     'size. start_fresh: /endsession closed it and its cache is cold, so do not message it; its work is '
+                     'in AGENTS.md: start a new session or loop_start.'),
+     'inputSchema': {'type': 'object', 'properties': {}}},
     {'name': 'open_dashboard',
      'description': 'A single-use link, valid 5 minutes, that signs a browser tab in to the dashboard page.',
      'inputSchema': {'type': 'object', 'properties': {}}}]
@@ -94,10 +102,16 @@ def project_dir(value) -> Path:
 
 
 def summary(projects: list[dict]) -> list[dict]:
-    return [{'path': p['path'], 'name': p['name'], 'layout': p['layout'], 'verify': len(p['verify']),
-             'backlog': len(p['backlog']), 'p1': sum(1 for b in p['backlog'] if b['p'] == 1),
-             'not_done': p['ship'], 'triage_due': p['triage']}
-            for p in projects if p['layout'] != 'none']
+    """Forefront first, back burner last and short: a caller should spend nothing on those."""
+    order = {'forefront': 0, None: 1, 'back_burner': 2}
+    out = []
+    for p in sorted((p for p in projects if p['layout'] != 'none'), key=lambda p: order[p['focus']]):
+        row = {'path': p['path'], 'name': p['name'], 'focus': p['focus']}
+        if p['focus'] != 'back_burner':
+            row.update(layout=p['layout'], verify=len(p['verify']), backlog=len(p['backlog']),
+                       p1=sum(1 for b in p['backlog'] if b['p'] == 1), not_done=p['ship'], triage_due=p['triage'])
+        out.append(row)
+    return out
 
 
 def call(name: str, args: dict, path: Path | None = None):

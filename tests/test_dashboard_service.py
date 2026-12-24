@@ -27,9 +27,16 @@ VERIFY = '# Verify — checks only a person can make\n\n- open it — abc1234\n-
 
 def setUpModule():
     # Never this machine's real plugin registry: the page's behind notice would depend on it.
-    p = mock.patch.object(service.dashboard, 'REGISTRY', Path(tempfile.gettempdir()) / 'lam-no-registry.json')
-    p.start()
-    unittest.addModuleCleanup(p.stop)
+    temp = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(temp.cleanup)
+    base = Path(temp.name)
+    for owner, name, value in ((service.dashboard, 'REGISTRY', base / 'no-registry.json'),
+                               (service.dashboard, 'FOCUS_FILE', base / 'focus.json'),  # nor the user's marks and loops
+                               (service.loop, 'CONFIG_FILE', base / 'loop.json'),
+                               (service.loop, 'STATE_ROOT', base / 'loop-state')):
+        p = mock.patch.object(owner, name, value)
+        p.start()
+        unittest.addModuleCleanup(p.stop)
 
 
 AGENTS = '# X\n\n## Next\nWork.\n\n## Notes & Pointers\n- [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make\n- History: `git log`.\n'
@@ -195,6 +202,33 @@ class Http(unittest.TestCase):
         self.assertEqual((self.proj / 'AGENTS-VERIFY.md').read_text(), VERIFY)
 
 
+    def test_focus_loop_and_live(self):
+        h = {'Content-Type': 'application/json', 'X-LAM-Token': self.token}
+        mark = {'project': str(self.proj), 'focus': 'back_burner'}
+        for path in ('/api/focus', '/api/loop'):
+            self.assertEqual(self.req('POST', path, mark, dict(h, **{'X-LAM-Token': 'no'}))[0], 403)
+            self.assertEqual(self.req('POST', path, mark, dict(h, Origin='http://evil.example'))[0], 403)
+        focus = service.dashboard.FOCUS_FILE
+        self.addCleanup(lambda: focus.exists() and focus.unlink())
+        status, out = self.req('POST', '/api/focus', mark, h)
+        self.assertEqual((status, json.loads(out)['project']['focus']), (200, 'back_burner'))
+        self.assertEqual(self.req('POST', '/api/focus', dict(mark, focus='x'), h)[0], 400)
+        self.assertEqual(self.req('POST', '/api/focus', dict(mark, project='/etc'), h)[0], 400)
+        self.assertIsNone(json.loads(self.req('POST', '/api/focus', dict(mark, focus=None), h)[1])['project']['focus'])
+        focus.write_text('{broken')
+        self.assertEqual(self.req('GET', '/')[0], 200)  # the page still opens
+        self.assertEqual(self.req('POST', '/api/focus', mark, h)[0], 400)
+        self.assertEqual(focus.read_text(), '{broken')
+        status, out = self.req('POST', '/api/loop', {'project': str(self.proj), 'action': 'start'}, h)
+        self.assertEqual(status, 400)
+        self.assertIn('the loop is off', out)
+        self.assertEqual(self.req('POST', '/api/loop', {'project': str(self.proj), 'action': 'on'}, h)[0], 400)
+        with mock.patch.object(service.insight, 'sessions', return_value=[]):
+            status, out = self.req('GET', '/api/live')
+        self.assertEqual((status, json.loads(out)['loops']), (200, {}))
+        self.assertEqual(self.req('GET', '/api/live', headers={'Host': 'evil.example'})[0], 421)
+
+
 class Mcp(unittest.TestCase):
     def test_initialize_list_call(self):
         with tempfile.TemporaryDirectory() as d:
@@ -303,7 +337,7 @@ class Remote(unittest.TestCase):
     def test_tools_reach_scanned_projects_only(self):
         tools = {t['name']: t for t in json.loads(self.rpc('tools/list')[1])['result']['tools']}
         self.assertEqual(sorted(tools), ['agents', 'edit', 'items', 'loop_start', 'loop_status', 'loop_stop',
-                                         'open_dashboard', 'projects'])
+                                         'open_dashboard', 'projects', 'sessions'])
         self.assertNotIn('roots', tools['projects']['inputSchema']['properties'])
         err, out = self.tool('projects', roots=[str(self.root.parent)])
         self.assertFalse(err)
@@ -321,6 +355,26 @@ class Remote(unittest.TestCase):
         err, out = self.tool('edit', project='proj', file='verify', action='pass', index=0, expect='- open it — abc1234')
         self.assertFalse(err, out)
         self.assertNotIn('open it', (self.proj / 'AGENTS-VERIFY.md').read_text())
+
+    def test_marks_order_the_projects_answer(self):
+        for name in ('aaa', 'zzz'):
+            (self.root / name).mkdir()
+            (self.root / name / 'AGENTS.md').write_text((self.proj / 'AGENTS.md').read_text())
+        self.addCleanup(service.dashboard.FOCUS_FILE.unlink)
+        service.dashboard.set_focus(self.root / 'aaa', 'back_burner')
+        service.dashboard.set_focus(self.root / 'zzz', 'forefront')
+        rows = json.loads(self.tool('projects')[1])
+        self.assertEqual([(r['name'], r['focus']) for r in rows], [('zzz', 'forefront'), ('proj', None), ('aaa', 'back_burner')])
+        self.assertEqual(sorted(rows[2]), ['focus', 'name', 'path'])
+        with mock.patch.object(service.insight, 'sessions', return_value=[{'project': 'x'}]):
+            self.assertEqual(json.loads(self.tool('sessions')[1]), [{'project': 'x'}])
+
+    def test_page_routes_need_a_session(self):
+        self.assertEqual(self.req('GET', '/api/live')[0], 401)
+        h = {'Content-Type': 'application/json', 'Origin': 'https://' + HOST}
+        for path in ('/api/focus', '/api/loop'):
+            self.assertEqual(self.req('POST', path, {'project': str(self.proj)}, h)[0], 401)
+            self.assertEqual(self.req('POST', path, {'project': str(self.proj)}, dict(h, Origin='https://x.example'))[0], 403)
 
     def test_link_signs_in_once(self):
         status, _, r = self.req('GET', '/')

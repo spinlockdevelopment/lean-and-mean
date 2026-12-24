@@ -33,15 +33,17 @@ n = sum(1 for c in done if not c['end']) - (1 if end else 0)
 with open(calls, 'a') as f:
     f.write(json.dumps({'end': end, 'argv': argv, 'env': sorted(os.environ), 'cwd': os.getcwd()}) + '\n')
 run = plan['runs'][min(n, len(plan['runs']) - 1)]
-say = lambda **e: print(json.dumps(e), flush=True)
+sid = argv[argv.index('--resume' if end else '--session-id') + 1]
+say = lambda **e: print(json.dumps(dict(e, session_id=sid)), flush=True)
 def git(*a): subprocess.run(['git', *a], check=True, capture_output=True)
 def result(**kw):
-    say(type='result', **dict({'is_error': False, 'result': 'closed https://github.com/o/r/pull/%%d' %% (n + 1), 'permission_denials': run.get('denied', [])}, **kw))
+    cost = {'m': {'outputTokens': 20 if end else 10, 'costUSD': 2 if end else 1}}  # endsession's totals include the work step
+    say(type='result', duration_ms=60000, total_cost_usd=cost['m']['costUSD'], modelUsage=cost, **dict({'is_error': False, 'result': 'closed https://github.com/o/r/pull/%%d' %% (n + 1), 'permission_denials': run.get('denied', [])}, **kw))
 def cut(*_):
     result(is_error=True, result='')
     sys.exit(0)
 signal.signal(signal.SIGINT, cut)
-say(type='system', subtype='init', apiKeySource=run.get('key', 'none'), slash_commands=run.get('commands', ['lean-and-mean:endsession']))
+say(type='system', subtype='init', cwd=os.getcwd(), apiKeySource=run.get('key', 'none'), slash_commands=run.get('commands', ['lean-and-mean:endsession']))
 if run.get('key'): time.sleep(20)
 if run.get('usage', 0.3) is not None:
     say(type='rate_limit_event', rate_limit_info={'isUsingOverage': run.get('overage', False), 'unifiedWindows': {'seven_day': {'utilization': run.get('usage', 0.3)}}})
@@ -165,6 +167,36 @@ class Runs(Case):
     def test_backlog_p1_when_next_is_empty(self):
         self.write('# P\n\n## Next\n', '- P1 — do this\n')
         self.assertEqual(self.go({}, caps=(1, 1.0))['runs'], 1)
+
+
+class History(Case):
+    def test_totals_survive_the_next_start(self):
+        t = self.go({}, caps=(1, 1.0))['totals']
+        self.assertEqual((t['runs'], t['landed_runs'], t['merged_prs'], t['list_price_usd']), (1, 1, 1, 2))
+        st = self.go({'keep': True}, caps=(1, 1.0))  # its worktree stays: not landed, its cost still counts
+        self.assertEqual([r['landed'] for r in st['last_runs']], [True, False])
+        self.assertEqual(st['totals']['per_merged_pr'], {'minutes': 4.0, 'output_tokens': 40, 'list_price_usd': 4.0})
+        subprocess.run(['git', '-C', st['worktree'], 'push', '-q', 'origin', 'HEAD:main'], check=True)
+        st = self.go({}, caps=(1, 1.0))  # merged by the user in between
+        self.assertEqual([r['landed'] for r in st['last_runs']], [True] * 3)
+
+    def test_an_accounting_error_does_not_end_the_loop(self):
+        with mock.patch.object(loop.insight, 'archive', side_effect=ValueError('x')), mock.patch('sys.stderr'):
+            self.assertEqual(self.go({}, caps=(2, 1.0))['reason'], 'run cap reached')
+
+    def test_usage_is_saved_while_the_step_runs(self):
+        saved, save = [], loop.Loop.save
+
+        def spy(this, **kw):
+            save(this, **kw)
+            saved.append((this.st['step'], sorted(kw), dict(this.st['usage'])))
+        with mock.patch.object(loop.Loop, 'save', spy):
+            self.go({}, caps=(1, 1.0))
+        self.assertIn(('run 1: work', ['usage'], {'seven_day': 0.3}), saved)  # at the event, not at the step's end
+
+    def test_asking_makes_no_state_folder(self):
+        self.assertEqual(loop.status(self.proj)['state'], 'never ran')
+        self.assertFalse(loop.folder(self.proj).exists())
 
 
 class Stops(Case):
@@ -311,7 +343,8 @@ class Switch(Case):
         self.assertIsNone(loop.caps(self.proj))
 
     def test_shipped_with_the_service(self):
-        self.assertIn('skills/dashboard/loop.py', service.SHIPPED)
+        for name in ('loop.py', 'insight.py'):
+            self.assertIn('skills/dashboard/' + name, service.SHIPPED)
 
 
 class Remote(service_tests.Remote):
@@ -330,6 +363,7 @@ class Remote(service_tests.Remote):
             self.assertTrue(self.tool('loop_start', project='secret')[0])
             self.assertTrue(self.tool('loop_on', project='proj')[0])
             self.assertTrue(self.tool('loop_stop', project='proj')[0])
+            self.assertFalse((base / 'state').exists())
             err, out = self.tool('loop_status', project='proj')
             self.assertFalse(err, out)
             self.assertEqual(json.loads(out)['state'], 'never ran')

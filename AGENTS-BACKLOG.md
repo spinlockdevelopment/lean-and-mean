@@ -2,6 +2,11 @@
 
 - P1 — Run the new auto close and `/endsession checkpoint` once each in a real project and fix what is unclear.
 - P1 — Decide: Codex session info as a `$session` status skill (text, works today) or an MCP `openai/ui` side panel (no bars; test that Codex shows it first).
+- P1 — Avoid Rehydrate on a session that endsession closed. Chris, 2026-12-24: "if we get rehydrate prompt, it means we did save off our work in agents.md". The service part is done in 6.10.0 (`sessions`, `start_fresh`).
+  A message from another session that meets the cold-cache prompt should run on a cleared context, with the message kept. Check first whether Clear first keeps it.
+- P1 — Dashboard overhaul, rest: steer from the page (answer a loop's questions, pick the item its next run takes), backlog and verify across projects in one list, and AGENTS.md views (words per section, stale Next).
+- P1 — Compare the loop with Duet-orchestrated sessions: time, tokens and list price per merged pull request for ordinary sessions too, from their transcripts.
+- P2 — Loop runs conflict in AGENTS.md when main moves during a run (portfolio-balancer PR 9, 2026-12-24): let endsession merge the default branch in before it opens the pull request.
 - P2 — Run `/endsession` on a GitHub branch whose PR was squash-merged and confirm it lands on main; 6.8.1 tested this only without `gh`.
 - P2 — Checkpoint near the context limit: the band fires only on the cache timer.
 - P2 — A/B one UI polish prompt with and without the block, to see whether the block still holds libraries back.

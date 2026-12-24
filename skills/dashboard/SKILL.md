@@ -45,10 +45,16 @@ never committed. The server holds text from every project: it listens on
 127.0.0.1, and only `public` puts it behind a tunnel, where everything but
 `/login` and `/healthz` needs the token or its session. Never share it any other way.
 
+Each project takes a mark on the page: Forefront, Back burner or none, kept in
+`~/.config/lean-and-mean/focus.json`. The `projects` tool returns it as `focus`:
+work on `forefront` first and leave `back_burner` alone unless the user names
+one. Only the user sets marks. **Now** shows running loops and open sessions.
+
 Claude also gets the same edits as MCP tools (`projects`, `agents`, `items`,
 `edit`); the triage skill uses them. Remote, `project` takes a scanned path or
-folder name, and `open_dashboard` returns a single-use sign-in link for a
-browser tab, valid 5 minutes.
+folder name, `open_dashboard` returns a single-use sign-in link for a
+browser tab, valid 5 minutes, and `sessions` lists open Claude sessions with
+their cache state. Do not message one with `start_fresh`: start a new session.
 
 ## Agent loop
 
@@ -59,7 +65,9 @@ with `/lean-and-mean:endsession auto`, then starts the next run. Work that did
 not land keeps its worktree, and the next run or start goes on there; removing
 that worktree makes the next start fresh. It stops on a
 question, a failed check or run, `Not done:`, no work, a run without a commit,
-10 runs or 8 hours, or 90% of any plan window. `loop_status` gives the reason.
+10 runs or 8 hours, or 90% of any plan window. `loop_status` gives the reason,
+what the running step does now, and time, tokens and list price for the last
+runs, in total and per merged pull request.
 
 - It needs the claude.ai plan login. Runs get no API credentials; one that
   reports an API key or extra usage is interrupted at once.

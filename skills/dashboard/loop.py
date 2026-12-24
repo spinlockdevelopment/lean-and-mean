@@ -31,6 +31,7 @@ except ImportError:  # Windows: the dashboard works, the loop refuses to start
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dashboard  # noqa: E402
+import insight  # noqa: E402
 from sidefiles import EditError  # noqa: E402
 
 HOME = Path.home()
@@ -55,7 +56,6 @@ REPORT = {'type': 'object', 'required': ['status', 'tests', 'summary'], 'propert
     'tests': {'enum': ['pass', 'fail', 'none']},
     'summary': {'type': 'string'},
     'questions': {'type': 'array', 'items': {'type': 'string'}}}}
-PR_LINK = re.compile(r'https://github\.com/[\w.-]+/[\w.-]+/pull/\d+')
 
 
 # --- the runner: the only part that knows how a run is started and billed ------
@@ -183,7 +183,8 @@ HARD = {'overage': 'a run started to use extra usage, which bills',
         'plugin': 'the lean-and-mean plugin is not loaded in runs'}
 
 
-def follow(proc: subprocess.Popen, path: Path, until: float, stop=None, closing: bool = False) -> Outcome:
+def follow(proc: subprocess.Popen, path: Path, until: float, stop=None, closing: bool = False,
+           on_usage=None) -> Outcome:
     """Read the run's stream until it exits. SIGINT ends its turn and keeps the session resumable.
     `closing`: an endsession step, which the usage cap and loop_stop leave to finish."""
     o, buf, sent = Outcome(), b'', 0.0
@@ -199,6 +200,8 @@ def follow(proc: subprocess.Popen, path: Path, until: float, stop=None, closing:
                 except ValueError:
                     continue
                 want = (o.event(e) if isinstance(e, dict) else None) or want
+                if on_usage and isinstance(e, dict) and e.get('type') == 'rate_limit_event':
+                    on_usage(o.usage)
             if code is not None:
                 o.code = code
                 if want in HARD:
@@ -352,7 +355,17 @@ def free_lock(fd: int) -> None:
     os.close(fd)
 
 
+def keep_history(where: Path, st: dict) -> None:
+    """Record finished runs. Accounting must never end a loop: an error goes to loop.log."""
+    try:
+        insight.archive(where, st)
+    except Exception as e:  # noqa: BLE001
+        print('no run history: %r' % e, file=sys.stderr)
+
+
 def running(project: Path) -> bool:
+    if not (folder(project) / 'lock').exists():
+        return False  # asking must not make a state folder
     fd = take_lock(project)
     if fd is None:
         return True
@@ -401,6 +414,7 @@ def start(project: Path) -> dict:
     if ahead and ahead != '0':
         raise EditError('not started: %s has %s commits that are not on origin; runs start from origin'
                         % (branch, ahead))
+    folder(project).mkdir(parents=True, exist_ok=True, mode=0o700)
     with open(folder(project) / 'loop.log', 'ab') as log:
         proc = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), str(project)],
                                 stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
@@ -421,14 +435,28 @@ def stop(project: Path) -> dict:
     return dict(status(project), stopping=True)
 
 
-def status(project: Path) -> dict:
+def brief(project: Path) -> dict:
+    """The saved state, corrected when the process is gone."""
     st = read_json(folder(project) / 'state.json')
-    live = fcntl is not None and running(project)
+    # The lock is asked only when the state says running: the page polls this, and must not hold the
+    # lock at the moment a loop starts.
+    live = st.get('state') == 'running' and fcntl is not None and running(project)
     if st.get('state') == 'running' and not live:
         st.update(state='stopped', step=None, reason='the loop process ended early; its worktree is kept')
     st.pop('pid', None)
-    return dict({'state': 'running' if live else 'never ran'}, **st, project=str(project),
-                enabled=caps(project) is not None)
+    return dict({'state': 'never ran'}, **st, project=str(project),
+                enabled=caps(project) is not None, caps=caps(project))
+
+
+def status(project: Path) -> dict:
+    """`brief` with what the running step does now, the last runs and the totals."""
+    st, runs = brief(project), []
+    if folder(project).is_dir():
+        runs = insight.history(folder(project), st)
+    now = insight.live(folder(project), st)
+    if now and now['usage']:
+        st['usage'] = dict(st.get('usage') or {}, **now['usage'])  # a loop.py from before 6.10.0 saves it late
+    return dict(st, live=now, last_runs=runs[-5:], totals=insight.totals(runs))
 
 
 # --- the loop --------------------------------------------------------------------------
@@ -458,14 +486,15 @@ class Loop:
         with open(path, 'wb') as out, open(path.with_suffix('.err'), 'wb') as err:
             proc = launch(prompt, session, closing, self.tree, out, err, self.lock)
             try:
-                o = follow(proc, path, until, None if closing else self.asked_to_stop, closing)
+                o = follow(proc, path, until, None if closing else self.asked_to_stop, closing,
+                           lambda usage: self.save(usage=dict(self.st['usage'], **usage)))
             finally:
                 if proc.poll() is None:  # the loop itself failed: never leave a run unwatched
                     kill_group(proc, signal.SIGTERM)
         text = o.text + '\n' + str(o.result.get('result') or '')
         self.save(summary=o.text or self.st['summary'], usage=dict(self.st['usage'], **o.usage),
                   questions=self.st['questions'] + [str(q) for q in o.report.get('questions') or []],
-                  prs=list(dict.fromkeys(self.st['prs'] + PR_LINK.findall(text))),
+                  prs=list(dict.fromkeys(self.st['prs'] + insight.PR_LINK.findall(text))),
                   denied=self.st['denied'] + o.denied)
         return o
 
@@ -499,6 +528,7 @@ class Loop:
                 end = self.step('endsession', END, session, time.time() + END_SECONDS, closing=True)
             why = verdict(work, end) or next_problem(self.tree)
             moved = git(self.tree, 'rev-parse', 'HEAD') != before
+            keep_history(self.dir, self.st)
             self.drop_tree(branch)
             if why:
                 return why
@@ -512,16 +542,21 @@ class Loop:
             # No --force: git refuses when anything would be lost.
             if dashboard.git(self.project, 'worktree', 'remove', str(self.tree)) is not None:
                 dashboard.git(self.project, 'branch', '-d', 'loop/' + self.tree.name)  # a refusal leaves it for cleanup
+                insight.mark_landed(self.dir, self.tree.name)
                 self.tree = None
                 self.save(worktree=None)
 
 
 def main(argv: list[str]) -> int:
     project = Path(argv[0]).resolve()
-    lock = take_lock(project)
+    lock, deadline = take_lock(project), time.time() + 2
+    while lock is None and time.time() < deadline:  # a status call may hold it for an instant
+        time.sleep(0.05)
+        lock = take_lock(project)
     if lock is None:
         print('a loop already runs for %s' % project, file=sys.stderr)
         return 1
+    keep_history(folder(project), read_json(folder(project) / 'state.json'))
     for old in folder(project).iterdir():
         if old.name == 'stop' or old.suffix in ('.jsonl', '.err'):
             old.unlink()

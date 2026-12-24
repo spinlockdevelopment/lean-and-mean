@@ -44,6 +44,7 @@ import webbrowser
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import dashboard  # noqa: E402
+import insight  # noqa: E402
 import loop  # noqa: E402
 import mcp  # noqa: E402
 import sidefiles  # noqa: E402
@@ -60,13 +61,14 @@ INSTALL_DIR = DATA_HOME / 'lean-and-mean' / 'dashboard-service'
 CONFIG = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config') / 'lean-and-mean'
 TOKEN_FILE = CONFIG / 'remote-token'
 PUBLIC_FILE = CONFIG / 'remote.json'  # the last install's public host, port and tunnel
+LIVE_TTL = 3                   # one read of loops and sessions serves this many seconds
 LINK_TTL = 300                 # single-use sign-in link, seconds
 SESSION_TTL = 30 * 86400       # page session cookie, seconds
 MAX_FAILS, FAIL_WINDOW = 10, 900  # wrong logins before /login locks, and for how long
 # Files the service needs, as paths under the plugin root, so dashboard.py finds them in the copy.
 SHIPPED = ['skills/dashboard/dashboard.py', 'skills/dashboard/dashboard.html',
            'skills/dashboard/sidefiles.py', 'skills/dashboard/service.py', 'skills/dashboard/mcp.py',
-           'skills/dashboard/loop.py',
+           'skills/dashboard/loop.py', 'skills/dashboard/insight.py',
            'skills/lean-and-mean/operating-mode.md', 'plugin.json']
 
 
@@ -76,6 +78,32 @@ class App:
         self.token = secrets.token_urlsafe(24)
         self.hosts = {'127.0.0.1:%d' % port, 'localhost:%d' % port}
         self.known: dict[str, Path] = {}
+        self.lock = threading.Lock()
+        self.cached: tuple[float, dict] = (0.0, {})
+
+    def sessions(self) -> list[dict]:
+        if not self.known:
+            self.scan()
+        try:
+            claude = loop.claude_bin()
+        except sidefiles.EditError:
+            return []
+        trees = {str(loop.TREE_ROOT / loop.key(p)): k for k, p in self.known.items()}
+        return insight.sessions(self.known, claude, loop.run_env(), trees)
+
+    def live(self, fresh: bool = False) -> dict:
+        """Loops and sessions now. Shared for LIVE_TTL, so more open pages cost no more reads."""
+        with self.lock:
+            at, data = self.cached
+            if fresh or time.time() - at > LIVE_TTL:
+                if not self.known:
+                    self.scan()
+                loops = {k: loop.status(p) for k, p in list(self.known.items())
+                         if loop.caps(p) is not None or (loop.folder(p) / 'state.json').exists()}
+                data = {'at': dt.datetime.now().astimezone().isoformat(timespec='seconds'),
+                        'loops': loops, 'sessions': self.sessions()}
+                self.cached = (time.time(), data)
+            return data
 
     def scan(self) -> dict:
         projects = dashboard.scan(self.roots)
@@ -253,6 +281,8 @@ def handler(app: App):
                 return self.send(421, b'wrong host', 'text/plain')
             if self.path in ('/', '/index.html'):
                 return self.send(200, dashboard.render(app.scan()).encode(), 'text/html')
+            if self.path == '/api/live':
+                return self.live()
             if self.path == '/healthz':
                 return self.json(200, {'ok': True, 'version': dashboard.version(), 'pid': os.getpid()})
             self.send(404, b'not found', 'text/plain')
@@ -265,9 +295,39 @@ def handler(app: App):
                 return self.json(403, {'error': 'foreign origin'})
             if not hmac.compare_digest(self.headers.get('X-LAM-Token', ''), app.token):
                 return self.json(403, {'error': 'missing or wrong token; reload the page'})
-            if self.path != '/api/edit':
+            self.api(self.path)
+
+        def live(self):
+            try:
+                self.json(200, app.live())
+            except Exception as e:  # noqa: BLE001 - answer the page instead of dropping the connection
+                self.json(500, {'error': 'no live view: %s' % e})
+
+        def api(self, path: str):
+            """The page's writes; the caller has checked host, origin, session and token."""
+            if path == '/api/edit':
+                return self.edit()
+            if path not in ('/api/focus', '/api/loop'):
                 return self.json(404, {'error': 'not found'})
-            self.edit()
+            req = self.body_json()
+            if req is None:
+                return
+            try:
+                if not isinstance(req, dict):
+                    raise sidefiles.EditError('bad JSON')
+                project = app.project(str(req.get('project', '')))
+                if path == '/api/focus':
+                    dashboard.set_focus(project, req.get('focus'))
+                    return self.json(200, {'project': app.row(project)})
+                action = {'start': loop.start, 'stop': loop.stop}.get(str(req.get('action')))
+                if not action:
+                    raise sidefiles.EditError('action is start or stop')
+                action(project)
+                self.json(200, app.live(fresh=True))
+            except sidefiles.EditError as e:
+                self.json(400, {'error': str(e)})
+            except Exception as e:  # noqa: BLE001
+                self.json(500, {'error': 'failed: %s' % e})
 
         def body_json(self):
             """The JSON request body, or None after answering the error."""
@@ -357,6 +417,8 @@ def public_handler(app: App, gate: Gate, host: str):
                 return self.login_page(code=urllib.parse.parse_qs(url.query).get('code', [''])[0][:64])
             if url.path == '/mcp':
                 return self.send(405, b'POST only', 'text/plain', [('Allow', 'POST')])
+            if url.path == '/api/live':
+                return self.live() if self.signed_in() else self.json(401, {'error': 'signed out; reload the page'})
             if url.path in ('/', '/index.html'):
                 if not self.signed_in():
                     return self.send(303, b'', 'text/plain', [('Location', '/login')])
@@ -373,7 +435,7 @@ def public_handler(app: App, gate: Gate, host: str):
                 return self.login()
             if path in ('/', '/index.html'):  # a connector URL without the path
                 return self.json(404, {'error': 'not found; the MCP endpoint is https://%s/mcp' % host})
-            if path != '/api/edit':
+            if path not in ('/api/edit', '/api/focus', '/api/loop'):
                 return self.json(404, {'error': 'not found'})
             if self.headers.get('Origin') != origin:
                 return self.json(403, {'error': 'foreign origin'})
@@ -381,7 +443,7 @@ def public_handler(app: App, gate: Gate, host: str):
                 return self.json(401, {'error': 'signed out; reload the page'})
             if not hmac.compare_digest(self.headers.get('X-LAM-Token', ''), app.token):
                 return self.json(403, {'error': 'missing or wrong token; reload the page'})
-            self.edit()
+            self.api(path)
 
         def login(self):
             if self.headers.get('Origin') not in (None, origin):
@@ -421,6 +483,9 @@ def public_handler(app: App, gate: Gate, host: str):
                     raise sidefiles.EditError('arguments must be an object')
                 if name == 'projects':
                     return mcp.summary(app.scan()['projects'])
+                if name == 'sessions':
+                    app.scan()
+                    return app.sessions()
                 if name == 'open_dashboard':
                     return {'url': '%s/login?code=%s' % (origin, gate.mint_link()), 'expires_in': LINK_TTL,
                             'single_use': True}

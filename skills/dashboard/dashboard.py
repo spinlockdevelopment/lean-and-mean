@@ -27,6 +27,9 @@ LOOP_MARKER = 'Loop: this file is the handoff between sessions.'  # first in 6.0
 REVIEW_MARKER = '<!-- lean-and-mean: review -->'
 WORD_CAP, VERIFY_CAP, BACKLOG_CAP = 2000, 5, 15
 SKIP = {'node_modules', '__pycache__'}
+# The user's marks, {project path: mark}. Not in a project: one person's focus is not the repo's.
+FOCUS_FILE = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config') / 'lean-and-mean' / 'focus.json'
+FOCUS = ('forefront', 'back_burner')
 
 
 def read(path: Path) -> str | None:
@@ -42,6 +45,44 @@ def git(path: Path, *args: str) -> str | None:
     except (OSError, subprocess.TimeoutExpired):
         return None
     return out.stdout.strip() if out.returncode == 0 else None
+
+
+def focus_marks(strict: bool = False) -> dict:
+    """The marks. An unreadable file reads as no marks; `strict`, before a write, refuses it instead."""
+    try:
+        data = json.loads(FOCUS_FILE.read_text())
+        if isinstance(data, dict):
+            return data
+        error = 'not a JSON object'
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as e:
+        error = str(e)
+    if strict:
+        raise sidefiles.EditError('cannot read %s: %s' % (FOCUS_FILE, error))
+    return {}
+
+
+def set_focus(path: Path, mark: str | None) -> None:
+    if mark is not None and mark not in FOCUS:
+        raise sidefiles.EditError('focus is forefront, back_burner or null')
+    marks = focus_marks(strict=True)
+    marks.pop(str(path), None)
+    if mark:
+        marks[str(path)] = mark
+    FOCUS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = FOCUS_FILE.with_name(FOCUS_FILE.name + '.%d.tmp' % os.getpid())
+    tmp.write_text(json.dumps(marks, indent=2))
+    os.replace(str(tmp), str(FOCUS_FILE))
+
+
+def focus_of(path: Path, marks: dict) -> str | None:
+    """The project's mark; a worktree without its own takes its main checkout's."""
+    mark = marks.get(str(path))
+    if mark is None and marks and (path / '.git').is_file():
+        common = git(path, 'rev-parse', '--path-format=absolute', '--git-common-dir')
+        mark = marks.get(str(Path(common).parent)) if common else None
+    return mark if mark in FOCUS else None
 
 
 def section(text: str, name: str) -> list[str] | None:
@@ -170,6 +211,7 @@ def project(path: Path, root: Path, block: str) -> dict:
         'ahead': _int(git(path, 'rev-list', '--count', '@{u}..HEAD')),
         'last_commit': git(path, 'log', '-1', '--format=%cI'),
         'worktree_of': worktree_of(path),
+        'focus': focus_of(path, focus_marks()),
     })
     info['triage'] = len(info['verify']) > VERIFY_CAP or len(info['backlog']) > BACKLOG_CAP
     return info

@@ -199,6 +199,38 @@ footer { margin-top: 40px; color: var(--ink-3); font-size: 12.5px; line-height: 
 #toast.on { display: flex; }
 #toast button { background: none; border: 0; color: var(--accent); font-weight: 650; cursor: pointer; padding: 0; }
 
+/* Focus groups */
+.group { display: flex; align-items: baseline; gap: 8px; margin: 14px 0 0; font-size: 13px; font-weight: 650; }
+.group:first-child { margin-top: 0; }
+.group .sub { font-weight: 400; }
+details.back { margin-top: 14px; }
+details.back > summary { cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 13px; font-weight: 650; }
+details.back[open] > summary .caret { transform: rotate(90deg); }
+details.back .sub { font-weight: 400; }
+details.back > .list { margin-top: 8px; }
+.focus { font: inherit; font-size: 12px; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 7px; padding: 2px 4px; margin-right: 10px; }
+.focus.forefront { color: var(--accent); border-color: var(--accent); }
+
+/* Now: running loops and open sessions */
+.now { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 14px; }
+.now h2 { font-size: 15px; font-weight: 650; margin: 0; }
+.now-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.run { border-top: 1px solid var(--line-2); margin-top: 12px; padding-top: 12px; }
+.run-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.run-head .act { margin-left: auto; }
+.facts { color: var(--ink-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.said { font: 14.5px/1.55 var(--read); margin: 6px 0; overflow-wrap: anywhere; }
+.log { list-style: none; margin: 6px 0 0; padding: 0; font: 12px/1.7 var(--mono); color: var(--ink-2); }
+.log li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log time { color: var(--ink-3); margin-right: 8px; } .log b { font-weight: 600; margin-right: 8px; }
+.sess { list-style: none; margin: 10px 0 0; padding: 0; }
+.sess li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding: 7px 0; border-top: 1px solid var(--line-2); font-size: 13px; }
+.sess .who { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; margin: 10px 0; }
+.scroll table { font-variant-numeric: tabular-nums; } .scroll th, .scroll td { padding: 7px 10px; white-space: nowrap; }
+.num { text-align: right; }
+
 @media (max-width: 860px) {
   main { padding: 24px 16px 56px; }
   .controls { position: static; }
@@ -226,6 +258,7 @@ footer { margin-top: 40px; color: var(--ink-3); font-size: 12.5px; line-height: 
     <p class="behind" id="behind" role="status" hidden></p>
   </header>
   <section class="tiles" id="tiles" aria-label="Summary"></section>
+  <section class="now" id="now" aria-label="Now" hidden></section>
   <div class="controls">
     <input class="search" id="q" type="search" placeholder="Filter by name, Next, backlog…" aria-label="Filter projects">
     <div class="chips" id="chips" role="group" aria-label="Show"></div>
@@ -274,6 +307,8 @@ function derive(p) {
   return Object.assign({}, p, { upgrade, fullPass, p1, score, text });
 }
 let P = D.projects.map(derive);
+let L = { loops: {}, sessions: [] };  // the last /api/live answer
+const inFocus = () => tracked.filter(p => p.focus !== 'back_burner');  // what the counts are about
 let tracked = P.filter(p => p.layout !== 'none');
 const unset = P.filter(p => p.layout === 'none');
 
@@ -349,12 +384,14 @@ function command(path, skill) {
 // --- tiles ----------------------------------------------------------------
 function tiles() {
   const box = document.getElementById('tiles'); box.textContent = '';
-  const verify = tracked.reduce((n, p) => n + p.verify.length, 0);
-  const items = tracked.reduce((n, p) => n + p.backlog.length, 0);
-  const p1 = tracked.reduce((n, p) => n + p.p1, 0);
-  const cnt = f => tracked.filter(FILTERS.find(x => x[0] === f)[2]).length;
+  const shown = inFocus(), back = tracked.length - shown.length;
+  const verify = shown.reduce((n, p) => n + p.verify.length, 0);
+  const items = shown.reduce((n, p) => n + p.backlog.length, 0);
+  const p1 = shown.reduce((n, p) => n + p.p1, 0);
+  const cnt = f => shown.filter(FILTERS.find(x => x[0] === f)[2]).length;
   const def = [
-    ['all', null, 'Projects', tracked.length, plural(unset.length, 'folder') + ' not set up'],
+    ['all', null, 'Projects', shown.length,
+      back ? back + ' more on the back burner' : plural(unset.length, 'folder') + ' not set up'],
     ['upgrade', 'critical', 'Need upgrade', cnt('upgrade'), cnt('fullpass') + ' more need a full pass'],
     ['verify', 'warning', 'Checks to verify', verify, 'in ' + plural(cnt('verify'), 'project')],
     ['ship', 'info', 'Not done', cnt('ship'), 'Next opens with Not done:'],
@@ -373,7 +410,7 @@ function chips() {
   const box = document.getElementById('chips'); box.textContent = '';
   for (const [id, label, fn] of FILTERS) {
     box.append(el('button', { class: 'chip', type: 'button', 'aria-pressed': String(filter === id),
-      onclick: () => setFilter(id) }, label, el('span', { class: 'n' }, tracked.filter(fn).length)));
+      onclick: () => setFilter(id) }, label, el('span', { class: 'n' }, inFocus().filter(fn).length)));
   }
 }
 function setFilter(f) { filter = f; tiles(); chips(); list(); }
@@ -390,7 +427,7 @@ function badges(p) {
   return b;
 }
 function row(p) {
-  const meta = el('div', { class: 'meta' },
+  const meta = el('div', { class: 'meta' }, LIVE ? focusPick(p) : null,
     p.branch ? el('span', {}, p.branch) : null,
     p.dirty ? el('span', { title: 'Uncommitted changes' }, plural(p.dirty, 'change')) : null,
     p.ahead ? el('span', { title: 'Commits not pushed' }, p.ahead + ' unpushed') : null,
@@ -399,7 +436,8 @@ function row(p) {
   const summary = el('summary', {}, chev(),
     el('div', { class: 'title' }, el('span', { class: 'name' }, p.name),
       p.worktree_of ? el('span', { class: 'wt' }, 'worktree of ' + p.worktree_of) : null,
-      el('div', { class: 'badges' }, badges(p))),
+      el('div', { class: 'badges' }, el('span', { 'data-running': p.path, hidden: !isRunning(p.path) },
+        badge('info', 'Loop running')), badges(p))),
     meta,
     lead ? el('div', { class: 'lead' }, inline(lead.replace(/^[-*] /, ''))) : null);
   const d = el('details', { class: 'p', open: openRows.has(p.path) }, summary);
@@ -456,6 +494,8 @@ function body(p) {
   }
   secs.push(section(p, 'next', { title: 'Next', open: true, peek: p.next[0] },
     p.next.length ? paras(p.next) : el('p', { class: 'empty' }, 'No ## Next section.')));
+  if (LIVE && (L.loops[p.path] || {}).state) secs.push(section(p, 'loop', { title: 'Agent loop' },
+    el('div', { 'data-loop': p.path }, loopView(p.path))));
   if (p.goal.length || p.check) secs.push(section(p, 'goal', { title: 'Goal', peek: p.goal[0] || p.check },
     paras(p.goal), p.check ? el('div', { class: 'check' }, el('b', {}, 'Check'), inline(p.check)) : null));
   if (LIVE) secs.push(liveBlock(p, 'verify'), liveBlock(p, 'backlog'));
@@ -476,7 +516,7 @@ function body(p) {
     el('a', { href: fileURL(p.path + (p.layout === 'v3' ? '/CLAUDE.md' : '/AGENTS.md')) }, p.layout === 'v3' ? 'CLAUDE.md' : 'AGENTS.md'),
     p.has_verify ? el('a', { href: fileURL(p.path + '/AGENTS-VERIFY.md') }, 'AGENTS-VERIFY.md') : null,
     p.has_backlog ? el('a', { href: fileURL(p.path + '/AGENTS-BACKLOG.md') }, 'AGENTS-BACKLOG.md') : null,
-    p.words ? el('span', { class: 'sub' }, p.words + ' words') : null,
+    p.words ? el('span', { class: 'sub' }, p.words.toLocaleString() + ' of 2,000 words') : null,
     el('span', { class: 'path' }, p.path));
   return el('div', { class: 'body' }, secs, links);
 }
@@ -489,7 +529,142 @@ function list() {
     : sort === 'recent' ? (a, b) => (b.last_commit || '').localeCompare(a.last_commit || '')
     : (a, b) => b.score - a.score || a.name.localeCompare(b.name));
   if (!rows.length) box.append(el('div', { class: 'zero' }, tracked.length ? 'No project matches.' : 'No lean-and-mean project under these folders.'));
-  rows.forEach(p => box.append(row(p)));
+  if (!tracked.some(p => p.focus)) { rows.forEach(p => box.append(row(p))); return; }
+  const part = f => rows.filter(p => (p.focus || null) === f);
+  const front = part('forefront'), rest = part(null), back = part('back_burner');
+  const head = (t, n) => el('h2', { class: 'group' }, t, el('span', { class: 'sub' }, n));
+  if (front.length) box.append(head('Forefront', front.length), ...front.map(row));
+  if (rest.length) box.append(head('Not marked', rest.length), ...rest.map(row));
+  if (back.length) {
+    const d = el('details', { class: 'back', open: backOpen || !!q }, el('summary', {}, chev(), 'Back burner',
+      el('span', { class: 'sub' }, back.length + ' · Claude is told to leave these alone')),
+      el('div', { class: 'list' }, back.map(row)));
+    d.addEventListener('toggle', () => { if (!query.trim()) backOpen = d.open; });
+    box.append(d);
+  }
+}
+let backOpen = false;
+function focusPick(p) {
+  return el('select', { class: 'focus ' + (p.focus || ''), 'aria-label': 'Focus of ' + p.name, 'data-focus': p.path,
+    onclick: e => e.stopPropagation(), onchange: async e => {
+      const res = await send('/api/focus', { project: p.path, focus: e.target.value || null });
+      if (res.data.project) replaceProject(res.data.project); else { list(); toast(res.data.error || 'Could not save the mark.'); }
+      const s = document.querySelector('[data-focus="' + CSS.escape(p.path) + '"]'); if (s) s.focus();
+    } }, [['', 'Not marked'], ['forefront', 'Forefront'], ['back_burner', 'Back burner']].map(([v, t]) =>
+      el('option', { value: v, selected: (p.focus || '') === v }, t)));
+}
+
+// --- now: loops and sessions, polled ----------------------------------------
+const isRunning = path => (L.loops[path] || {}).state === 'running';
+const nameOf = path => (P.find(p => p.path === path) || { name: path }).name;
+const mins = m => m == null ? '–' : m < 60 ? Math.round(m) + ' min' : Math.floor(m / 60) + ' h ' + Math.round(m % 60) + ' min';
+const toks = n => n == null ? '–' : n < 1000 ? String(n) : n < 1e6 ? (n / 1000).toFixed(n < 1e4 ? 1 : 0) + 'k' : (n / 1e6).toFixed(1) + 'M';
+const usd = n => '$' + (n || 0).toFixed(2);
+const usageText = u => Object.entries(u || {}).map(([k, v]) =>
+  ({ five_hour: '5-hour', seven_day: 'weekly' }[k] || k) + ' limit ' + Math.round(v * 100) + '%').join(' · ');
+const clock = iso => iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+const prLink = u => el('a', { href: u, target: '_blank', rel: 'noopener' }, u.replace(/^.*\/([^/]+)\/pull\//, '$1 #'));
+
+function loopButton(path, action) {
+  const st = L.loops[path], c = st.caps || {};
+  return el('button', { class: 'act ' + (action === 'stop' ? 'bad' : 'good'), type: 'button', onclick: async e => {
+    if (!confirm(action === 'stop' ? 'End the running step, save its work and stop the loop on ' + nameOf(path) + '?'
+      : 'Start the loop on ' + nameOf(path) + '? Up to ' + c.runs + ' runs or ' + c.hours + ' hours.')) return;
+    e.target.disabled = true;
+    const res = await send('/api/loop', { project: path, action });
+    if (res.ok) applyLive(res.data); else { e.target.disabled = false; toast(res.data.error || 'That did not work.'); }
+  } }, action === 'stop' ? 'Stop loop' : 'Start loop');
+}
+const stepText = st => (st.step || 'Running').replace(/^run (\d+)/, (m, n) => 'Run ' + n + (st.caps ? ' of up to ' + st.caps.runs : ''));
+function activity(st) {
+  const v = st.live;
+  if (!v) return [el('p', { class: 'facts' }, st.step || 'Between steps')];
+  const quiet = v.quiet_seconds > 120 ? ' · quiet for ' + mins(v.quiet_seconds / 60) : '';
+  return [el('p', { class: 'facts' }, [mins(v.step_minutes) + ' in this step', plural(v.turns, 'turn'), plural(v.tool_calls, 'tool call'),
+    toks(v.context_tokens) + ' context', usageText(st.usage), v.model].filter(Boolean).join(' · ') + quiet),
+    v.said ? el('p', { class: 'said' }, inline(v.said)) : null,
+    el('ul', { class: 'log' }, v.actions.slice(-6).map(a => el('li', { title: a.what }, el('time', {}, clock(a.at)), el('b', {}, a.tool), a.what)))];
+}
+function loopView(path) {
+  const st = L.loops[path], out = [];
+  if (st.state === 'running') out.push(el('div', { class: 'run-head' }, el('b', {}, stepText(st)), loopButton(path, 'stop')), ...activity(st));
+  else out.push(el('div', { class: 'run-head' }, el('span', {}, st.reason ? 'Stopped: ' : 'Never ran.', inline(st.reason || '')),
+    st.enabled ? loopButton(path, 'start') : null));
+  if (!st.enabled) out.push(el('p', { class: 'empty' }, 'The loop is off here. Only you can turn it on, in a terminal: /lean-and-mean:dashboard loop on gives the command.'));
+  if ((st.questions || []).length) out.push(el('div', { class: 'prose' }, el('p', {}, el('b', {}, 'Questions for you')),
+    el('ul', {}, st.questions.map(x => el('li', {}, inline(x))))));
+  const t = st.totals;
+  if (t) {
+    const per = t.per_merged_pr;
+    out.push(el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {},
+      ['Started', 'Time', 'Output tokens', 'List price', 'Result', 'Pull request'].map((h, i) =>
+        el('th', { class: i > 0 && i < 4 ? 'num' : null, scope: 'col' }, h)))),
+      el('tbody', {}, st.last_runs.slice().reverse().map(r => el('tr', { title: r.summary },
+        el('td', {}, new Date(r.started).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })),
+        el('td', { class: 'num' }, mins(r.minutes)), el('td', { class: 'num' }, toks(r.tokens.output)),
+        el('td', { class: 'num' }, usd(r.list_price_usd)),
+        el('td', {}, (r.status || 'no report') + (r.tests ? ', tests ' + r.tests : '') + (r.landed ? ', landed' : ', not landed')),
+        el('td', {}, r.prs.length ? r.prs.map((u, i) => [i ? ', ' : '', prLink(u)]).flat() : '–')))))),
+      el('p', { class: 'facts' }, (t.runs === 1 ? 'One run: ' : 'All ' + t.runs + ' runs: ') + mins(t.minutes) + ', ' + toks(t.tokens.output) + ' output tokens, ' +
+        usd(t.list_price_usd) + ' at list price, ' + plural(t.merged_prs, 'merged pull request') + '.' +
+        (per ? ' Per merged pull request: ' + mins(per.minutes) + ', ' + toks(per.output_tokens) + ' output tokens, ' + usd(per.list_price_usd) + '.' : '')),
+      el('p', { class: 'empty' }, 'List price compares runs; the plan does not bill it.'));
+  }
+  return out;
+}
+function sessionRow(s) {
+  const cache = s.cache === 'warm' ? 'cache warm, ' + s.cache_minutes_left + ' min left' : s.cache === 'cold' ? 'cache cold' : '';
+  return el('li', {}, el('span', { class: 'who' }, el('b', {}, nameOf(s.project)), ' ' + (s.name || '')),
+    el('span', { class: 'facts' }, [s.status === 'busy' ? 'working' : 'idle ' + mins(s.idle_minutes), cache,
+      s.context_tokens ? toks(s.context_tokens) + ' context' : ''].filter(Boolean).join(' · ')),
+    s.start_fresh ? badge('warning', 'Start fresh', '/endsession closed it and its cache is cold: start a new session instead of messaging it')
+      : s.wrapped_up ? badge('good', 'Wrapped up') : null);
+}
+let idleOpen = false;
+function now() {
+  const box = document.getElementById('now');
+  const runs = Object.keys(L.loops).filter(isRunning), mine = L.sessions.filter(s => s.kind !== 'loop');
+  const busy = mine.filter(s => s.status === 'busy'), idle = mine.filter(s => s.status !== 'busy');
+  const d = el('details', { class: 'sec', open: idleOpen }, el('summary', {}, chev(), el('h3', {}, 'Idle sessions'),
+    el('span', { class: 'count' }, idle.length),
+    el('span', { class: 'peek' }, idle.filter(s => s.start_fresh).length + ' wrapped up with a cold cache')), el('ul', { class: 'sess' }, idle.map(sessionRow)));
+  d.addEventListener('toggle', () => (idleOpen = d.open));
+  box.replaceChildren(el('div', { class: 'now-head' }, el('h2', {}, 'Now'),
+    el('span', { class: 'sub', id: 'pulse' }, plural(runs.length, 'loop') + ' running · ' + plural(busy.length, 'session') + ' working · ' + clock(L.at))),
+    ...runs.map(k => el('div', { class: 'run' }, el('div', { class: 'run-head' }, el('b', {}, nameOf(k)),
+      el('span', { class: 'facts' }, stepText(L.loops[k])), loopButton(k, 'stop')), activity(L.loops[k]))),
+    busy.length ? el('ul', { class: 'sess' }, busy.map(sessionRow)) : '', idle.length ? d : '');
+  box.hidden = false;
+}
+// Update only what the poll owns: a re-rendered card would drop an open edit form.
+function applyLive(data) {
+  const had = Object.keys(L.loops).join('|'), before = L.loops;
+  L = data;
+  const held = document.activeElement && document.activeElement.closest('#now');
+  if (!held) now();  // keyboard focus in the panel: hold it still, the next poll catches up
+  document.querySelectorAll('[data-running]').forEach(n => (n.hidden = !isRunning(n.dataset.running)));
+  document.querySelectorAll('[data-loop]').forEach(n => {
+    const k = n.dataset.loop;
+    if (L.loops[k] && JSON.stringify(L.loops[k]) !== JSON.stringify(before[k]) && !n.contains(document.activeElement)) n.replaceChildren(...loopView(k).filter(Boolean));
+  });
+  if (had !== Object.keys(L.loops).join('|') && !document.querySelector('#list .form')) list();
+}
+let polling = 0;
+async function poll(first) {
+  clearTimeout(polling);
+  if (first === true || !document.hidden) {
+    try {
+      const r = await fetch('/api/live');
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error);
+      applyLive(data);
+    } catch (e) {
+      const n = document.getElementById('pulse');
+      if (n) n.textContent = 'No live data: ' + (e.message || 'the service does not answer');
+    }
+  }
+  clearTimeout(polling);
+  polling = setTimeout(poll, 5000);
 }
 
 // --- live editing ---------------------------------------------------------
@@ -501,9 +676,12 @@ function toast(msg, undo) {
   t.classList.add('on');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), undo ? 8000 : 4000);
 }
-async function post(req) {
-  const r = await fetch('/api/edit', { method: 'POST', headers: { 'Content-Type': 'application/json',
-    'X-LAM-Token': LIVE.token }, body: JSON.stringify(req) });
+const post = req => send('/api/edit', req);
+async function send(url, req) {
+  let r;
+  try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json',
+    'X-LAM-Token': LIVE.token }, body: JSON.stringify(req) }); }
+  catch (e) { return { ok: false, status: 0, data: { error: 'The dashboard service is not running.' } }; }
   let data = {};
   try { data = await r.json(); } catch (e) { data = { error: 'HTTP ' + r.status }; }
   return { ok: r.ok, status: r.status, data };
@@ -518,9 +696,7 @@ function replaceProject(next) {
 async function act(p, file, req, done) {
   const block = document.querySelector('[data-block="' + CSS.escape(p.path + '|' + file) + '"]');
   if (block) block.querySelectorAll('button, input, textarea, select').forEach(n => (n.disabled = true));
-  let res;
-  try { res = await post(Object.assign({ project: p.path, file }, req)); }
-  catch (e) { res = { ok: false, data: { error: 'The dashboard service is not running.' } }; }
+  const res = await post(Object.assign({ project: p.path, file }, req));
   if (res.data.project) replaceProject(res.data.project);
   else if (block) block.querySelectorAll('button, input, textarea, select').forEach(n => (n.disabled = false));
   const h = document.querySelector('[data-block="' + CSS.escape(p.path + '|' + file) + '"] > summary');
@@ -651,6 +827,7 @@ document.getElementById('foot').append(LIVE
 document.getElementById('q').addEventListener('input', e => { query = e.target.value; list(); });
 document.getElementById('sort').addEventListener('change', e => { sort = e.target.value; list(); });
 tiles(); chips(); list(); unsetTable();
+if (LIVE) { poll(true); document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); }); }
 </script>
 </body>
 </html>
