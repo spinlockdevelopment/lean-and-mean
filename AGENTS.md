@@ -138,7 +138,7 @@ Duet runs an agent loop on one project without the user: a `claude -p` run in a 
 Check: `python3 -m unittest tests.test_loop`
 
 ## Next
-6.9.0 with the agent loop waits in a PR from `agent-loop`. Next: test endsession merging a real GitHub PR in a loop run (backlog P1; needs a scratch repo the user creates), then merge, update the plugin, run the dashboard `install`. Never turn the loop on for a real project unasked.
+6.9.0 with the agent loop waits in a PR from `agent-loop`. Proven on GitHub: two runs opened and merged their own PRs. Next, on the user's yes: merge, update the plugin, run the dashboard `install`. Never turn the loop on for a real project unasked.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
