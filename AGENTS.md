@@ -133,12 +133,8 @@ status line (`/lean-and-mean:statusline`) when `~/.claude/statusline.sh` lacks t
 - Test public-listener sign-in live through the tunnel, after `install` from the plugin copy. Locally it lacks the https Origin and Secure cookie.
 - Have each subagent return its machine facts for the parent to write when upgrading many projects; scoped subagents drop them.
 
-## Goal
-Duet runs an agent loop on one project without the user: a `claude -p` run in a worktree, endsession on it, the next run. On the claude.ai plan only, never per-token; off until enabled per project on this Mac.
-Check: `python3 -m unittest tests.test_loop`
-
 ## Next
-6.9.0 with the agent loop waits in a PR from `agent-loop`. Proven on GitHub: two runs opened and merged their own PRs. Next, on the user's yes: merge, update the plugin, run the dashboard `install`. Never turn the loop on for a real project unasked.
+6.9.0 is on main: Duet runs an agent loop through `loop_start`, `loop_status` and `loop_stop`, proven on scratch repos with real pull requests. It is off for every project; only the user turns it on (`service.py loop-on`), after turning extra usage off in claude.ai. No Goal is set. Next: pick one from `AGENTS-BACKLOG.md`.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
