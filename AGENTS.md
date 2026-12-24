@@ -142,7 +142,7 @@ Check: no dashboard P1 item in `AGENTS-BACKLOG.md`; `python3 -m unittest discove
 - Have each subagent return its machine facts for the parent to write when upgrading many projects; scoped subagents drop them.
 
 ## Next
-Not done: ship 6.10.0 from branch `dashboard-insight` to main, then update the plugin and run `/lean-and-mean:dashboard install` while no loop runs. Then the Goal.
+6.10.0 is on main: focus marks, live loop and session views, run cost. Work on the Goal, starting with the top dashboard P1 item in `AGENTS-BACKLOG.md`.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
