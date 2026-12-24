@@ -142,7 +142,7 @@ Check: no dashboard P1 item in `AGENTS-BACKLOG.md`; `python3 -m unittest discove
 - Have each subagent return its machine facts for the parent to write when upgrading many projects; scoped subagents drop them.
 
 ## Next
-6.10.1 is on main: focus marks, live loop and session views, run cost. Work on the Goal, starting with the top dashboard P1 item in `AGENTS-BACKLOG.md`.
+6.10.1 is installed. Next: the top dashboard P1 in `AGENTS-BACKLOG.md`, steering from the page. First see that `loop_status` for portfolio-balancer shows a fresh run.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
