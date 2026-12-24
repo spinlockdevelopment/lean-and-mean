@@ -1,5 +1,6 @@
 # Backlog — later work, P1 to P3
 
+- P1 — Loop run on a private GitHub scratch repo: see `/endsession auto` open and merge its own pull request with nobody to answer; `bugchk` may not create repos, so the user makes it.
 - P1 — Run the new auto close and `/endsession checkpoint` once each in a real project and fix what is unclear.
 - P1 — Decide: Codex session info as a `$session` status skill (text, works today) or an MCP `openai/ui` side panel (no bars; test that Codex shows it first).
 - P2 — Run `/endsession` on a GitHub branch whose PR was squash-merged and confirm it lands on main; 6.8.1 tested this only without `gh`.

@@ -62,7 +62,21 @@ def _remote(tool: dict) -> dict:
     return tool
 
 
-REMOTE_TOOLS = [_remote(t) for t in TOOLS] + [
+def _loop(name: str, description: str) -> dict:
+    # Only a project: a caller with the remote token must not be able to hand a run its prompt.
+    return {'name': name, 'description': description, 'inputSchema': {
+        'type': 'object', 'required': ['project'], 'additionalProperties': False,
+        'properties': {'project': REMOTE_PROJECT}}}
+
+
+LOOP_TOOLS = [
+    _loop('loop_start', 'Start the agent loop on a project: a Claude run does ## Next (or the top P1 backlog item), '
+                        'endsession closes it, the next run starts. Only for projects the user turned the loop on for.'),
+    _loop('loop_status', 'The loop on a project: current step, last summary, open questions, PR links, denied '
+                         'actions, plan usage, and why it stopped.'),
+    _loop('loop_stop', 'End the running step, close the session with endsession, and stop. The work is kept.')]
+
+REMOTE_TOOLS = [_remote(t) for t in TOOLS] + LOOP_TOOLS + [
     {'name': 'open_dashboard',
      'description': 'A single-use link, valid 5 minutes, that signs a browser tab in to the dashboard page.',
      'inputSchema': {'type': 'object', 'properties': {}}}]

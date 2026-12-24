@@ -44,7 +44,7 @@ CLAUDE.md). AGENTS.md is the handoff of a session loop: Goal with a check,
 short Next and Rules; side files hold person checks and later work.
 `/endsession` closes a session and ships when the Goal is met. The full
 review runs at session start when the hook says it is due.
-v6.8.1, packaged for Codex with a portable manifest and repo marketplace.
+v6.9.0, packaged for Codex with a portable manifest and repo marketplace.
 - POSIX sh (one hook), Markdown skills, JSON manifests, one TSX function-hooks module and one stdio MCP server (Claude only). Python stdlib tests for the hook; `claude plugin test` for the module.
 - Version bump in the portable manifest and three legacy manifests together. Breaking behavior → major.
 - Hook stays POSIX sh, under 35 lines, zero output in the common case.
@@ -71,12 +71,13 @@ status line (`/lean-and-mean:statusline`) when `~/.claude/statusline.sh` lacks t
 |------|---------|
 | `skills/lean-and-mean/operating-mode.md` | The block, source of truth; pasted verbatim into AGENTS.md |
 | `skills/lean-and-mean/SKILL.md` | `/lean-and-mean` create-or-review pass, AGENTS.md structure and CLAUDE.md migration, `debt` |
-| `skills/endsession/SKILL.md` | `/endsession` wrap-up: Rules, verify entries, Goal check, Next handoff, commit, push, ship per `## Done`; `auto` ships up to staging, `checkpoint` never ships; user-invoked only |
+| `skills/endsession/SKILL.md` | `/endsession` wrap-up: Rules, verify entries, Goal check, Next handoff, commit, push, ship per `## Done`; user-invoked only |
 | `skills/triage/SKILL.md` | `/lean-and-mean:triage`: the model-only triage steps through the dashboard MCP tools; user-invoked only |
 | `skills/cleanup/SKILL.md`, `scan.py` | `/lean-and-mean:cleanup`: `scan.py` (stdlib, read-only) classifies branches and worktrees as merged, squash-merged or unmerged; the skill deletes on a yes and records plans for the rest; user-invoked only |
 | `skills/dashboard/SKILL.md`, `dashboard.py`, `dashboard.html` | `/lean-and-mean:dashboard`: scans projects with the hook's checks, fills the template; `snapshot` writes a static page; user-invoked only |
 | `skills/dashboard/service.py` | Live dashboard on 127.0.0.1:8487: run once or `install` (launchd or `systemd --user`); `--public-host` adds an 8488 listener for a Cloudflare tunnel unit: bearer `/mcp`, cookie page |
 | `skills/dashboard/sidefiles.py`, `mcp.py` | Line-span side-file editor (`expect` refuses stale edits); MCP `projects`, `agents`, `items`, `edit` on stdio (Claude) and, as `REMOTE_TOOLS`, over HTTP |
+| `skills/dashboard/loop.py` | Agent loop behind the remote-only `loop_*` tools: runner, stop rules, per-project lock and state; off until `service.py loop-on` |
 | `skills/share/SKILL.md`, `share.py` | `/lean-and-mean:share <port> [minutes]`: stdlib Python runs `cloudflared` → PIN gate on 127.0.0.1 → the app, detached; replies local URL, public link, PIN, expiry; model-invocable so orchestrated sessions can use it |
 | `skills/statusline/SKILL.md` | `/lean-and-mean:statusline`: copies `extras/statusline.sh` and sets `statusLine`; user-invoked only |
 | `skills/*/agents/openai.yaml` | Codex metadata for `$endsession`, `$triage`, `$cleanup`, `$dashboard` and `$share` |
@@ -84,13 +85,14 @@ status line (`/lean-and-mean:statusline`) when `~/.claude/statusline.sh` lacks t
 | `hooks/session-start.sh` | Only hook; silent unless block missing, full pass due, Next opens `Not done:` (ship offer), triage due, or status line not current (Claude only) |
 | `hooks/register.tsx`, `hooks/cache.ts`, `hooks/plan.ts`, `hooks/next.ts`, `types/index.d.ts` | Session Status Mod (Claude only): idle bar, `session` pane, timed `/endsession auto`. Detail in [agents-mods.md](agents-mods.md) |
 | `extras/statusline.sh` | Optional bash+jq status line, installed by `/lean-and-mean:statusline` (plugins can't set `statusLine`); 5h and 7d limits, each when reported; no cache timer, the band has it |
-| `tests/cache.test.ts`, `tests/band-module.test.tsx` | Unit and module tests for the Session Status Mod (`claude plugin test .`) |
-| `tests/test_cleanup.py` | Cleanup scanner on a scratch repo with a bare origin: merge kinds, conflicts, worktree handoff, app worktrees, remote-only |
+| `tests/cache.test.ts`, `tests/band-module.test.tsx` | Session Status Mod tests |
+| `tests/test_cleanup.py` | Cleanup scanner on a scratch repo with a bare origin |
 | `tests/test_dashboard.py` | Dashboard: one fixture per layout, nesting, worktree rows, HTML escaping, parity with the hook |
 | `tests/test_dashboard_service.py` | Side-file edits, HTTP refusals, MCP stdio and remote auth, run once, install (dry run) |
-| `tests/test_share.py` | Share PIN gate against a local origin: PIN page, cookie on every request, lockout, expiry, open redirect, WebSocket, CLI start/list/stop |
+| `tests/test_loop.py` | Agent loop with a fake `claude`: stop reasons, plan-only guards, trust boundary |
+| `tests/test_share.py` | Share PIN gate against a local origin, CLI start/list/stop |
 | `tests/test_statusline.py` | Status line rate-limit segments: both windows, one window |
-| `tests/test_session_start.py`, `tests/fixtures/block-5.24.0.md` | Hook tests: both hosts, stub check, 3.x, 5.6 and 5.24 layouts, word cap, triage nudge, status line note; fake HOME |
+| `tests/test_session_start.py`, `tests/fixtures/block-5.24.0.md` | Hook tests, both hosts, old layouts; fake HOME |
 | `agents/explainer.md` | Local explainer-page subagent: writes `.pages/<slug>.html` as a kit shell + Markdown; holds the component cheat sheet; `STYLE?` round trip |
 | `docs/explainer/v1/kit.js`, `kit.css` | Explainer kit, served from Pages: renders the `<xmp>` Markdown body, components, themes; loads marked, highlight.js (cdnjs), mermaid (jsDelivr) |
 | `docs/explainer/index.html` | Kit showcase and visual test, written in the kit's own syntax; every component once |
@@ -132,11 +134,11 @@ status line (`/lean-and-mean:statusline`) when `~/.claude/statusline.sh` lacks t
 - Have each subagent return its machine facts for the parent to write when upgrading many projects; scoped subagents drop them.
 
 ## Goal
-Duet runs an agent loop on one project without the user: fresh `claude -p` run in a worktree, `/lean-and-mean:endsession auto` on the same session, next run. On the claude.ai plan only, never per-token. Started, read and stopped by the MCP tools `loop_start`, `loop_status`, `loop_stop`; off until enabled per project on this Mac.
+Duet runs an agent loop on one project without the user: a `claude -p` run in a worktree, endsession on it, the next run. On the claude.ai plan only, never per-token; off until enabled per project on this Mac.
 Check: `python3 -m unittest tests.test_loop`
 
 ## Next
-Branch `agent-loop`: prove the five unknowns on a scratch repo first (endsession through `--resume`, plan login under launchd, landing on main, idle timer, weekly limit). One fails → tell the user before building. Then build `skills/dashboard/loop.py`, tests, PR. Never enable it on a real project.
+6.9.0 with the agent loop waits in a PR from `agent-loop`. Next: test endsession merging a real GitHub PR in a loop run (backlog P1; needs a scratch repo the user creates), then merge, update the plugin, run the dashboard `install`. Never turn the loop on for a real project unasked.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make

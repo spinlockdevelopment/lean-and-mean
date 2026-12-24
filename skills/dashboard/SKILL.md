@@ -9,7 +9,7 @@ license: MIT
 
 Codex invokes it as `$dashboard`. Arguments: folders that hold the projects
 (default: the parent of the current project), then optionally `install`,
-`public <host> <tunnel>`, `uninstall`, `stop` or `snapshot`. It needs only Python 3.9 and git.
+`public <host> <tunnel>`, `loop on|off <project>`, `uninstall`, `stop` or `snapshot`. It needs only Python 3.9 and git.
 `S` is `python3 <this skill's folder>/service.py`.
 
 - No keyword → `S start --open <folders>`. A detached server on
@@ -27,6 +27,10 @@ Codex invokes it as `$dashboard`. Arguments: folders that hold the projects
   `https://<host>/mcp`, header `Authorization: Bearer <token>`; the token sits
   in `~/.config/lean-and-mean/remote-token` (`S token --rotate` replaces it).
   Never print the token: give `pbcopy < <file>`.
+- `loop on <project>` → print `S loop-on <project> [--runs N] [--hours H]` for
+  the user to run in a terminal; it refuses an agent's shell. Say first that
+  anyone with the remote token can then start Claude runs in that project.
+  `loop off <project>` → `S loop-off <project>`, which also stops a running loop.
 - `uninstall` → `S uninstall`. `stop` → `S stop`.
 - `snapshot` → `python3 <this skill's folder>/dashboard.py --open <folders>`:
   the old read-only page in `~/.cache/lean-and-mean/dashboard.html`.
@@ -44,3 +48,20 @@ Claude also gets the same edits as MCP tools (`projects`, `agents`, `items`,
 `edit`); the triage skill uses them. Remote, `project` takes a scanned path or
 folder name, and `open_dashboard` returns a single-use sign-in link for a
 browser tab, valid 5 minutes.
+
+## Agent loop
+
+Remote only: `loop_start`, `loop_status` and `loop_stop` take a project name
+and nothing else. A loop starts `claude -p` in a new worktree from origin's
+default branch, does `## Next` or the top P1 backlog item, resumes that session
+with `/lean-and-mean:endsession auto`, then starts the next run. Work that did
+not land keeps its worktree, and the next run goes on there. It stops on a
+question, a failed check or run, `Not done:`, no work, a run without a commit,
+10 runs or 8 hours, or 90% of any plan window. `loop_status` gives the reason.
+
+- It needs the claude.ai plan login. Runs get no API credentials; one that
+  reports an API key or extra usage is interrupted at once.
+- Runs use auto mode with nobody to answer: what would prompt is denied and
+  listed under `denied`. They load no MCP servers.
+- Runs land on the default branch only as far as `## Done` says: name the merge
+  there (a pull request, or a command).

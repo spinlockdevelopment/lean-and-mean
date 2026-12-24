@@ -20,7 +20,7 @@
   <p class="lede">How the code rules, <code>AGENTS.md</code>, the session handoff and the hook work. Then the Session Status Mod and the Explainer Agent. Utilities are on the <a href="extras.html">extras page</a>.</p>
 </header>
 
-<p>On this page: <a href="#yagni">YAGNI by judgment</a> · <a href="#agents">AGENTS.md</a> · <a href="#goal">The Goal loop</a> · <a href="#endsession">/endsession</a> · <a href="#triage">Triage</a> · <a href="#cleanup">Cleanup</a> · <a href="#dashboard">Dashboard</a> · <a href="#share">Share</a> · <a href="#hook">The session-start hook</a> · <a href="#cost">Why sessions should be short</a> · <a href="#band">Session Status Mod</a> · <a href="#explainer">Explainer Agent</a> · <a href="#manual">Install details</a> · <a href="extras.html">Extras</a></p>
+<p>On this page: <a href="#yagni">YAGNI by judgment</a> · <a href="#agents">AGENTS.md</a> · <a href="#goal">The Goal loop</a> · <a href="#endsession">/endsession</a> · <a href="#triage">Triage</a> · <a href="#cleanup">Cleanup</a> · <a href="#dashboard">Dashboard</a> · <a href="#loop">Agent loop</a> · <a href="#share">Share</a> · <a href="#hook">The session-start hook</a> · <a href="#cost">Why sessions should be short</a> · <a href="#band">Session Status Mod</a> · <a href="#explainer">Explainer Agent</a> · <a href="#manual">Install details</a> · <a href="extras.html">Extras</a></p>
 
 <h2 id="yagni">YAGNI by judgment</h2>
 <p>YAGNI means "you aren't gonna need it". The block gives the assistant one paragraph of judgment, not a fixed order of steps:</p>
@@ -126,6 +126,13 @@ Check: `npm test -- export`</code></pre>
   <tr><td><b>n checks</b>, <b>Triage due</b></td><td>Entries in <code>AGENTS-VERIFY.md</code>; triage is due past 5 checks or 15 backlog items.</td><td>The page itself, or <code>/lean-and-mean:triage</code></td></tr>
   <tr><td><b>Not done</b></td><td><code>## Next</code> opens with <code>Not done:</code>: finished work that did not ship.</td><td>Start a session there; the hook offers to ship it.</td></tr>
 </table></div>
+
+<h2 id="loop">Agent loop</h2>
+<p>A remote Claude, connected through the dashboard's tunnel, can work through a project without you. Each round starts a fresh <code>claude -p</code> run in its own worktree, which does <code>## Next</code> or the top P1 backlog item. Then <code>/lean-and-mean:endsession auto</code> closes that same session, and the next round starts from what it wrote. The tools are <code>loop_start</code>, <code>loop_status</code> and <code>loop_stop</code>. They take a project name and nothing else, so a caller cannot hand a run its prompt.</p>
+<p><b>Turn it on.</b> It is off for every project. In a terminal on the machine that runs the service: <code>python3 skills/dashboard/service.py loop-on ~/src/my-project</code>, with <code>--runs</code> (10) and <code>--hours</code> (8) as caps per start. From then on, anyone with the remote token can start Claude runs in that project. <code>loop-off</code> ends it, and stops a running loop.</p>
+<p><b>When it stops.</b> A question for you, a failed check or run, a <code>Not done:</code> line, no work left, a run without a commit, a cap, or 90% of any plan window, weekly or 5-hour. <code>loop_status</code> gives the reason, the last summary, open questions, pull request links and denied actions. <code>loop_stop</code> interrupts the run, lets endsession save it, and keeps the worktree of anything that did not land.</p>
+<p><b>Billing.</b> Runs use the claude.ai plan login and refuse to start without it. They get no API credentials, and a run that reports an API key or extra usage is interrupted at once. That check comes after the first request, so turn extra usage off in claude.ai settings to rule it out completely.</p>
+<p><b>Permissions.</b> Runs use auto mode with nobody to answer, so anything that would prompt is denied and reported. They load no MCP servers. Work reaches the default branch only when <code>## Done</code> names the merge.</p>
 <p>The checks are the hook's own, and a test runs the hook on the same projects so the two agree. Each row also shows the branch, uncommitted changes, unpushed commits and the last commit. It opens to show Next, Goal and its check, the verify list, and the backlog by priority, with a command to copy for each fix. Each worktree is its own row, because it has its own branch and Next. Folders with no block are listed last under <b>Not set up</b>, with the files found; a <code>SUMMARY.md</code> there marks a pre-3.0 project.</p>
 
 <h2 id="share">Share</h2>

@@ -302,7 +302,8 @@ class Remote(unittest.TestCase):
 
     def test_tools_reach_scanned_projects_only(self):
         tools = {t['name']: t for t in json.loads(self.rpc('tools/list')[1])['result']['tools']}
-        self.assertEqual(sorted(tools), ['agents', 'edit', 'items', 'open_dashboard', 'projects'])
+        self.assertEqual(sorted(tools), ['agents', 'edit', 'items', 'loop_start', 'loop_status', 'loop_stop',
+                                         'open_dashboard', 'projects'])
         self.assertNotIn('roots', tools['projects']['inputSchema']['properties'])
         err, out = self.tool('projects', roots=[str(self.root.parent)])
         self.assertFalse(err)

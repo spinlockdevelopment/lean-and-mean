@@ -7,6 +7,8 @@
   service.py install [roots] [--port N]          launchd (macOS) or systemd --user (Linux)
   service.py uninstall
   service.py token [--rotate]                    make or replace the remote bearer token
+  service.py loop-on <project> [--runs N] [--hours H] | loop-off <project>
+                                                 let the loop_start tool run Claude there (loop.py)
 
 --public-host NAME (serve, install) adds a second listener on 127.0.0.1:--public-port
 for a tunnel (--tunnel NAME runs a Cloudflare named tunnel to it). It answers only
@@ -42,6 +44,7 @@ import webbrowser
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import dashboard  # noqa: E402
+import loop  # noqa: E402
 import mcp  # noqa: E402
 import sidefiles  # noqa: E402
 
@@ -63,6 +66,7 @@ MAX_FAILS, FAIL_WINDOW = 10, 900  # wrong logins before /login locks, and for ho
 # Files the service needs, as paths under the plugin root, so dashboard.py finds them in the copy.
 SHIPPED = ['skills/dashboard/dashboard.py', 'skills/dashboard/dashboard.html',
            'skills/dashboard/sidefiles.py', 'skills/dashboard/service.py', 'skills/dashboard/mcp.py',
+           'skills/dashboard/loop.py',
            'skills/lean-and-mean/operating-mode.md', 'plugin.json']
 
 
@@ -188,6 +192,8 @@ class Gate:
         with self.lock:
             self.fails.append(time.time())
 
+
+LOOPS = {'loop_start': loop.start, 'loop_status': loop.status, 'loop_stop': loop.stop}
 
 LOGIN_PAGE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in · lean-and-mean</title>
@@ -418,6 +424,10 @@ def public_handler(app: App, gate: Gate, host: str):
                 if name == 'open_dashboard':
                     return {'url': '%s/login?code=%s' % (origin, gate.mint_link()), 'expires_in': LINK_TTL,
                             'single_use': True}
+                if name in LOOPS:
+                    if set(args) != {'project'}:
+                        raise sidefiles.EditError(name + ' takes a project and nothing else')
+                    return LOOPS[name](app.resolve(args['project']))
                 if name not in ('agents', 'items', 'edit'):
                     raise sidefiles.EditError('unknown tool ' + name)
                 return mcp.call(name, args, path=app.resolve(args.get('project')))
@@ -677,9 +687,32 @@ def cmd_uninstall() -> int:
     return 0
 
 
+def cmd_loop(on: bool, roots: list[str], runs: int, hours: float) -> int:
+    if len(roots) != 1:
+        print('name one project folder', file=sys.stderr)
+        return 2
+    project = Path(roots[0]).expanduser().resolve()
+    if not on:
+        loop.turn_off(project)
+        print('loop off: %s' % project)
+        return 0
+    if not sys.stdin.isatty():  # a person's step: an agent's shell has no terminal
+        print('run loop-on yourself, in a terminal', file=sys.stderr)
+        return 2
+    try:
+        loop.turn_on(project, runs, hours)
+    except sidefiles.EditError as e:
+        print(e, file=sys.stderr)
+        return 2
+    print('loop on: %s, at most %d runs and %g hours a start. Anyone with the remote token can now start '
+          'Claude runs there.\nTurn it off with loop-off.' % (project, runs, hours))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('command', choices=['start', 'stop', 'status', 'serve', 'install', 'uninstall', 'token'])
+    ap.add_argument('command', choices=['start', 'stop', 'status', 'serve', 'install', 'uninstall', 'token', 'loop-on',
+                                        'loop-off'])
     ap.add_argument('roots', nargs='*', help='folders that hold projects (default: parent of this repo)')
     ap.add_argument('--port', type=int, default=DEFAULT_PORT)
     ap.add_argument('--open', action='store_true', help='open the page in the default browser')
@@ -688,7 +721,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument('--tunnel', help='Cloudflare named tunnel to run to the public listener (install)')
     ap.add_argument('--rotate', action='store_true', help='token: replace it, ending every session')
     ap.add_argument('--no-public', action='store_true', help='install: local only, forget the public settings')
+    ap.add_argument('--runs', type=int, default=loop.RUNS, help='loop-on: most runs per start')
+    ap.add_argument('--hours', type=float, default=loop.HOURS, help='loop-on: most hours per start')
     args = ap.parse_intermixed_args(argv)  # roots may come before or after --port
+    if args.command in ('loop-on', 'loop-off'):
+        return cmd_loop(args.command == 'loop-on', args.roots, args.runs, args.hours)
     if args.command == 'install':
         # A later plain `install` (after a plugin update) keeps the public listener and tunnel.
         if args.no_public:
