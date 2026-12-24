@@ -28,8 +28,9 @@ Codex invokes it as `$dashboard`. Arguments: folders that hold the projects
   in `~/.config/lean-and-mean/remote-token` (`S token --rotate` replaces it).
   Never print the token: give `pbcopy < <file>`.
 - `loop on <project>` → print `S loop-on <project> [--runs N] [--hours H]` for
-  the user to run in a terminal; it refuses an agent's shell. Say first that
-  anyone with the remote token can then start Claude runs in that project.
+  the user to run in a terminal; never turn it on yourself. Say first that
+  anyone with the remote token can then start Claude runs in that project, and
+  pick the task: their `edit` tool can add the P1 backlog item a run takes.
   `loop off <project>` → `S loop-off <project>`, which also stops a running loop.
 - `uninstall` → `S uninstall`. `stop` → `S stop`.
 - `snapshot` → `python3 <this skill's folder>/dashboard.py --open <folders>`:
@@ -55,7 +56,8 @@ Remote only: `loop_start`, `loop_status` and `loop_stop` take a project name
 and nothing else. A loop starts `claude -p` in a new worktree from origin's
 default branch, does `## Next` or the top P1 backlog item, resumes that session
 with `/lean-and-mean:endsession auto`, then starts the next run. Work that did
-not land keeps its worktree, and the next run goes on there. It stops on a
+not land keeps its worktree, and the next run or start goes on there; removing
+that worktree makes the next start fresh. It stops on a
 question, a failed check or run, `Not done:`, no work, a run without a commit,
 10 runs or 8 hours, or 90% of any plan window. `loop_status` gives the reason.
 

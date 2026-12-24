@@ -147,6 +147,21 @@ class Runs(Case):
         self.assertEqual(len({c['cwd'] for c in self.calls()}), 1)
         self.assertTrue((Path(st['worktree']) / '1.txt').exists())
 
+    def test_next_start_goes_on_in_the_kept_worktree(self):
+        kept = self.go({'keep': True, 'next': 'Not done: merge it'})['worktree']
+        st = self.go({'keep': True})  # still not merged: say so, do not redo the work elsewhere
+        self.assertEqual((st['reason'], st['worktree'], st['runs']), ('Not done: merge it', kept, 0))
+        subprocess.run(['git', '-C', kept, 'push', '-q', 'origin', 'HEAD:main'], check=True)
+        self.write_next()
+        st = self.go({}, caps=(1, 1.0))
+        self.assertEqual((st['reason'], st['worktree']), ('run cap reached', None))
+        self.assertFalse(Path(kept).exists())
+
+    def write_next(self):
+        """The user's merge, then a new handoff on main."""
+        self.git('pull', '-q', 'origin', 'main')
+        self.write(AGENTS + 'Go on.\n')
+
     def test_backlog_p1_when_next_is_empty(self):
         self.write('# P\n\n## Next\n', '- P1 — do this\n')
         self.assertEqual(self.go({}, caps=(1, 1.0))['runs'], 1)

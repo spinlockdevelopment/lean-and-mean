@@ -435,11 +435,15 @@ def status(project: Path) -> dict:
 
 class Loop:
     def __init__(self, project: Path, lock: int):
+        kept = read_json(folder(project) / 'state.json').get('worktree')
         self.project, self.lock, self.dir = project, lock, folder(project)
         self.st = {'state': 'running', 'pid': os.getpid(), 'step': 'starting', 'runs': 0,
                    'started': time.strftime('%Y-%m-%dT%H:%M:%S%z'), 'summary': '', 'questions': [], 'prs': [],
                    'denied': [], 'usage': {}, 'worktree': None, 'reason': None}
-        self.tree: Path | None = None
+        # Work the last loop could not land: go on there, or a new tree would do the old Next again.
+        # lean: a squash merge made by hand is not seen as landed; remove that worktree to start fresh.
+        self.tree: Path | None = Path(kept) if kept and (Path(kept) / '.git').exists() else None
+        self.st['worktree'] = kept if self.tree else None
 
     def save(self, **kw) -> None:
         self.st.update(kw, updated=time.strftime('%Y-%m-%dT%H:%M:%S%z'))
@@ -472,6 +476,7 @@ class Loop:
             return 'the loop is off for this project'
         deadline = time.time() + float(cap['hours']) * 3600
         branch = default_branch(self.project)
+        self.drop_tree(branch)  # merged since the last loop
         for n in range(1, int(cap['runs']) + 1):
             if self.asked_to_stop():
                 return 'stopped by loop_stop'
