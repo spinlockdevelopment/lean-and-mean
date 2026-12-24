@@ -376,6 +376,26 @@ class Remote(unittest.TestCase):
             self.assertEqual(self.req('POST', path, {'project': str(self.proj)}, h)[0], 401)
             self.assertEqual(self.req('POST', path, {'project': str(self.proj)}, dict(h, Origin='https://x.example'))[0], 403)
 
+    def test_page_routes_signed_in(self):
+        code = json.loads(self.tool('open_dashboard')[1])['url'].split('code=', 1)[1]
+        origin = {'Origin': 'https://' + HOST}
+        r = self.req('POST', '/login', raw='code=' + code, headers=dict(origin, **{'Content-Type': 'application/x-www-form-urlencoded'}))[2]
+        cookie = {'Cookie': r.getheader('Set-Cookie').split(';')[0]}
+        token = re.search(r'"token": "([^"]+)"', self.req('GET', '/', headers=cookie)[1]).group(1)
+        h = dict(origin, **cookie, **{'Content-Type': 'application/json', 'X-LAM-Token': token})
+        path = str(self.proj)
+        self.addCleanup(lambda: service.dashboard.FOCUS_FILE.unlink())
+        status, out, _ = self.req('POST', '/api/focus', {'project': path, 'focus': 'forefront'}, h)
+        self.assertEqual((status, json.loads(out)['project']['focus']), (200, 'forefront'))
+        with mock.patch.object(service.insight, 'sessions', return_value=[]), \
+                mock.patch.object(service.loop, 'start') as start, mock.patch.object(service.loop, 'stop') as stop:
+            self.assertEqual(self.req('GET', '/api/live', headers=cookie)[0], 200)
+            for action, called in (('start', start), ('stop', stop)):
+                status, out, _ = self.req('POST', '/api/loop', {'project': path, 'action': action}, h)
+                self.assertEqual((status, sorted(json.loads(out))), (200, ['at', 'loops', 'sessions']))
+                self.assertEqual([str(a.args[0]) for a in called.call_args_list], [path])
+            self.assertEqual(self.req('POST', '/api/loop', {'project': path, 'action': 'stop'}, dict(h, **{'X-LAM-Token': 'x'}))[0], 403)
+
     def test_link_signs_in_once(self):
         status, _, r = self.req('GET', '/')
         self.assertEqual((status, r.getheader('Location')), (303, '/login'))

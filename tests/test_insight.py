@@ -97,6 +97,15 @@ class Runs(Folder):
         self.assertEqual(t['per_merged_pr'], {'minutes': 1.5, 'output_tokens': 170, 'list_price_usd': 3.5})
         self.assertIsNone(insight.totals([]))
 
+    def test_a_pull_request_merged_by_hand(self):
+        gh = self.dir / 'gh'
+        for state, branch, landed in (('OPEN', 'loop/tree-1', False), ('MERGED', 'other', False), ('MERGED', 'loop/tree-1', True)):
+            insight.write_history(self.dir, [{'id': 'a', 'tree': 'tree-1', 'landed': False, 'prs': [PR]}])
+            gh.write_text("#!/bin/sh\necho '%s'\n" % json.dumps({'state': state, 'headRefName': branch}))
+            gh.chmod(0o755)
+            insight.settle(self.dir, str(gh), dict(os.environ))
+            self.assertEqual(insight.history(self.dir, {})[0]['landed'], landed, (state, branch))
+
 
 class Sessions(Folder):
     def session(self, *lines, cwd='/src/a', status='idle'):

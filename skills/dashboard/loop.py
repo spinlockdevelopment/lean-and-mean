@@ -355,10 +355,13 @@ def free_lock(fd: int) -> None:
     os.close(fd)
 
 
-def keep_history(where: Path, st: dict) -> None:
+def keep_history(where: Path, st: dict, settle: bool = False) -> None:
     """Record finished runs. Accounting must never end a loop: an error goes to loop.log."""
     try:
         insight.archive(where, st)
+        gh = shutil.which('gh', path=run_env()['PATH']) if settle else None
+        if gh:
+            insight.settle(where, gh, run_env())
     except Exception as e:  # noqa: BLE001
         print('no run history: %r' % e, file=sys.stderr)
 
@@ -556,7 +559,7 @@ def main(argv: list[str]) -> int:
     if lock is None:
         print('a loop already runs for %s' % project, file=sys.stderr)
         return 1
-    keep_history(folder(project), read_json(folder(project) / 'state.json'))
+    keep_history(folder(project), read_json(folder(project) / 'state.json'), settle=True)
     for old in folder(project).iterdir():
         if old.name == 'stop' or old.suffix in ('.jsonl', '.err'):
             old.unlink()

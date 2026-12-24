@@ -185,6 +185,10 @@ def write_history(folder: Path, runs: list[dict]) -> None:
     os.replace(str(tmp), str(path))
 
 
+def session_of(path: Path) -> str | None:
+    return next((e['session_id'] for e in events(path) if e.get('session_id')), None)
+
+
 def history(folder: Path, st: dict) -> list[dict]:
     """Recorded runs, then those whose stream files are here but which nothing recorded yet
     (a loop.py from before 6.10.0, or a crash). The run in progress is not one of them."""
@@ -192,8 +196,8 @@ def history(folder: Path, st: dict) -> list[dict]:
     seen = {r.get('id') for r in runs}
     busy = st.get('runs') if st.get('state') == 'running' else None
     for n in sorted(int(p.name.split('-')[0]) for p in folder.glob('*-work.jsonl') if p.name.split('-')[0].isdigit()):
-        if n == busy:
-            continue
+        if n == busy or session_of(folder / ('%d-work.jsonl' % n)) in seen:
+            continue  # recorded: do not read the whole stream again on each poll
         r = record(folder, n)
         if r and r['id'] not in seen:
             kept = Path(st['worktree']).name if st.get('worktree') else None
@@ -213,6 +217,21 @@ def mark_landed(folder: Path, tree: str) -> None:
     runs = read_json(folder / HISTORY, [])
     if any(r.get('tree') == tree and not r.get('landed') for r in runs):
         write_history(folder, [dict(r, landed=True) if r.get('tree') == tree else r for r in runs])
+
+
+def settle(folder: Path, gh: str, env: dict) -> None:
+    """Ask GitHub about runs that did not land: a pull request the user squash-merged by hand never shows
+    in the worktree. Only a pull request from the run's own branch counts."""
+    for r in read_json(folder / HISTORY, []):
+        for url in [] if r.get('landed') or not r.get('tree') else r.get('prs') or []:
+            try:
+                out = subprocess.run([gh, 'pr', 'view', url, '--json', 'state,headRefName'], env=env,
+                                     stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20)
+                pr = json.loads(out.stdout)
+            except (OSError, ValueError, subprocess.TimeoutExpired):
+                continue
+            if pr.get('state') == 'MERGED' and pr.get('headRefName') == 'loop/' + r['tree']:
+                mark_landed(folder, r['tree'])
 
 
 def totals(runs: list[dict]) -> dict | None:

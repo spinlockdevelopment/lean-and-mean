@@ -112,6 +112,10 @@ status line (`/lean-and-mean:statusline`) when `~/.claude/statusline.sh` lacks t
 ## Done
 - Tests and validate pass; committed and pushed to main (the marketplace serves main). No merge or deploy step.
 
+## Goal
+The dashboard shows and steers sessions, loops, backlog, checks and AGENTS.md files, and compares the loop's cost with Duet's.
+Check: no dashboard P1 item in `AGENTS-BACKLOG.md`; `python3 -m unittest discover tests` passes.
+
 ## Rules
 - Push with the `gh` credential command in Commands, every time. Plain `git push` uses a stale keychain token and gets a 403.
 - Document plugin skills as `/lean-and-mean:<skill>`, in docs and hook text. The bare name exists only in manual installs.
@@ -120,25 +124,25 @@ status line (`/lean-and-mean:statusline`) when `~/.claude/statusline.sh` lacks t
 - Use Jev only through OpenRouter (`/api/alpha/decisions`) and only with `OPENROUTER_JEV_API_KEY` set; never fall back to TypeSafe keys. typesafe-ai stays disabled until the user asks.
 - Size card grids to divide the card count, not `auto-fit`, on the Pages site. Auto-fit wraps four cards as 3+1.
 - Treat a stale-block notice in this repo as a no-op, never paste the installed block back. The installed plugin can be older than the repo.
-- Trial a changed agent or skill with a fresh general-purpose agent told to follow the repo file, then delete `~/.claude/agent-memory/<agent>/`. The registered one is the installed copy.
+- Trial a changed agent or skill with a fresh agent told to follow the repo file, then delete `~/.claude/agent-memory/<agent>/`. The registered one is the installed copy.
 - Upgrade the installed plugin with `claude plugin update lean-and-mean@lean-and-mean`. `install` is a no-op once installed.
-- Compare `gh api …/pages/builds/latest` with HEAD before calling Pages stale. A page can simply lack the content.
+- Compare `gh api …/pages/builds/latest` with HEAD before calling Pages stale.
 - Give every context-file layout change a hook test that starts from the previous release's project state. A migration was once unreachable.
-- Default to a minor version bump; go major only when the user agrees the change is breaking.
+- Default to a minor version bump; major only when the user agrees.
 - Check how a host command behaves before a skill depends on it, when designing a loop or automation. `/loop` repeats inside one session and the model cannot invoke `/endsession`.
-- Name a command in every hook suggestion, never manual copy steps. The user asked for that.
-- Say that Codex has no plugin pane before promising Codex UI parity. Its only UI is an unconfirmed MCP side panel.
+- Name a command in every hook suggestion, never manual copy steps.
+- Promise no Codex UI parity: it has no plugin pane, only an unconfirmed MCP side panel.
 - Mods, plugin agents and the status line: read [agents-mods.md](agents-mods.md) first.
 - Change a hook check in `skills/dashboard/dashboard.py` too. `tests/test_dashboard.py` runs the hook on the same fixtures and fails on drift.
 - Route a tunnel to the public listener as `http://127.0.0.1:<port>`. It serves plain HTTP on IPv4.
 - Take a run's cost from the endsession result's `modelUsage`: it includes the work step. Top-level `usage` omits other models; streamed output tokens are placeholders.
-- Never take the loop's lock from polled code unless the state says running; it can block a start.
+- Polled code must not take the loop's lock unless the state says running.
 - Keep the dashboard's `Referrer-Policy` off `no-referrer`: browsers then post forms with `Origin: null`.
 - Test public-listener sign-in live through the tunnel, after `install` from the plugin copy. Locally it lacks the https Origin and Secure cookie.
 - Have each subagent return its machine facts for the parent to write when upgrading many projects; scoped subagents drop them.
 
 ## Next
-Not done: ship 6.10.0 from branch `dashboard-insight` to main, then update the plugin and run `/lean-and-mean:dashboard install` while no loop runs. Then the dashboard P1 items in `AGENTS-BACKLOG.md`.
+Not done: ship 6.10.0 from branch `dashboard-insight` to main, then update the plugin and run `/lean-and-mean:dashboard install` while no loop runs. Then the Goal.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
