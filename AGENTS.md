@@ -65,8 +65,7 @@ SessionStart hook prints the block when AGENTS.md lacks it, or asks for the
 full pass when the block is stale, AGENTS.md is over 2,000 words,
 `/endsession` left the review flag, or (Claude) CLAUDE.md
 is not the `@AGENTS.md` stub, offers to ship when `## Next` opens with `Not done:`, and suggests triage over 5 verify entries or 15 backlog items. Claude only: it suggests installing the extras
-status line (`/lean-and-mean:statusline`) when `~/.claude/statusline.sh` lacks the current breadcrumb. Skills are
-prose the model follows. The Session Status Mod (code name: session band) is the only code that runs per turn.
+status line (`/lean-and-mean:statusline`) when `~/.claude/statusline.sh` lacks the current breadcrumb. The Session Status Mod is the only code that runs per turn.
 
 | Path | Purpose |
 |------|---------|
@@ -83,7 +82,7 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 | `skills/*/agents/openai.yaml` | Codex metadata for `$endsession`, `$triage`, `$cleanup`, `$dashboard` and `$share` |
 | `skills/typesafe-ai/` | Copy of TypeSafe AI's skill (MIT), Jev via OpenRouter; disabled; documented only in `docs/extras.html`; resync from the `vendor/typesafe-ai-skills` submodule |
 | `hooks/session-start.sh` | Only hook; silent unless block missing, full pass due, Next opens `Not done:` (ship offer), triage due, or status line not current (Claude only) |
-| `hooks/register.tsx`, `hooks/cache.ts`, `hooks/plan.ts`, `hooks/next.ts`, `types/index.d.ts` | Session Status Mod (Claude only): Cache Idle bar and End session button above the prompt; a `session` pane on desktop, with Next sessions and the open `AGENTS-VERIFY.md` checks; auto `/endsession auto` at 5m cache left; cold-cache question. Detail in [agents-mods.md](agents-mods.md) |
+| `hooks/register.tsx`, `hooks/cache.ts`, `hooks/plan.ts`, `hooks/next.ts`, `types/index.d.ts` | Session Status Mod (Claude only): idle bar, `session` pane, timed `/endsession auto`. Detail in [agents-mods.md](agents-mods.md) |
 | `extras/statusline.sh` | Optional bash+jq status line, installed by `/lean-and-mean:statusline` (plugins can't set `statusLine`); 5h and 7d limits, each when reported; no cache timer, the band has it |
 | `tests/cache.test.ts`, `tests/band-module.test.tsx` | Unit and module tests for the Session Status Mod (`claude plugin test .`) |
 | `tests/test_cleanup.py` | Cleanup scanner on a scratch repo with a bare origin: merge kinds, conflicts, worktree handoff, app worktrees, remote-only |
@@ -118,8 +117,8 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Size card grids to divide the card count, not `auto-fit`, on the Pages site. Auto-fit wraps four cards as 3+1.
 - Treat a stale-block notice in this repo as a no-op, never paste the installed block back. The installed plugin can be older than the repo.
 - Trial a changed agent or skill with a fresh general-purpose agent told to follow the repo file, then delete `~/.claude/agent-memory/<agent>/`. The registered one is the installed copy.
-- Compare `gh api …/pages/builds/latest` with HEAD before calling Pages stale. A page can simply lack the content.
 - Upgrade the installed plugin with `claude plugin update lean-and-mean@lean-and-mean`. `install` is a no-op once installed.
+- Compare `gh api …/pages/builds/latest` with HEAD before calling Pages stale. A page can simply lack the content.
 - Give every context-file layout change a hook test that starts from the previous release's project state. A migration was once unreachable.
 - Default to a minor version bump; go major only when the user agrees the change is breaking.
 - Check how a host command behaves before a skill depends on it, when designing a loop or automation. `/loop` repeats inside one session and the model cannot invoke `/endsession`.
@@ -132,8 +131,12 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - Test public-listener sign-in live through the tunnel, after `install` from the plugin copy. Locally it lacks the https Origin and Secure cookie.
 - Have each subagent return its machine facts for the parent to write when upgrading many projects; scoped subagents drop them.
 
+## Goal
+Duet runs an agent loop on one project without the user: fresh `claude -p` run in a worktree, `/lean-and-mean:endsession auto` on the same session, next run. On the claude.ai plan only, never per-token. Started, read and stopped by the MCP tools `loop_start`, `loop_status`, `loop_stop`; off until enabled per project on this Mac.
+Check: `python3 -m unittest tests.test_loop`
+
 ## Next
-6.8.1 is on main: `/endsession` and cleanup land on the default branch when the branch is merged. No Goal is set. Next: run `claude plugin update lean-and-mean@lean-and-mean`, then pick the next Goal from `AGENTS-BACKLOG.md`, or triage first.
+Branch `agent-loop`: prove the five unknowns on a scratch repo first (endsession through `--resume`, plan login under launchd, landing on main, idle timer, weekly limit). One fails → tell the user before building. Then build `skills/dashboard/loop.py`, tests, PR. Never enable it on a real project.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make
@@ -141,4 +144,3 @@ prose the model follows. The Session Status Mod (code name: session band) is the
 - [agents-mods.md](agents-mods.md) — Session Status Mod detail and mod-writing rules
 - [agents-research.md](agents-research.md) — usage and session scans, trials, graphify note
 - History: `git log`.
-- Subagents load AGENTS.md, so no SubagentStart hook is needed.
