@@ -304,11 +304,34 @@ def new_tree(project: Path, branch: str) -> Path:
 
 
 def landed(project: Path, tree: Path, branch: str) -> bool:
-    """HEAD is on origin's default branch and nothing is left in the worktree. After a squash
-    merge endsession moves the worktree there, so this holds for both merge kinds."""
+    """HEAD's work is on origin's default branch and nothing is left in the worktree. After its own
+    squash merge endsession moves the worktree there; one the user made shows only on GitHub."""
     git(project, 'fetch', 'origin', branch)
-    return dashboard.git(tree, 'merge-base', '--is-ancestor', 'HEAD', 'origin/' + branch) is not None \
-        and dashboard.git(tree, 'status', '--porcelain') == ''
+    return dashboard.git(tree, 'status', '--porcelain') == '' and (
+        dashboard.git(tree, 'merge-base', '--is-ancestor', 'HEAD', 'origin/' + branch) is not None
+        or merged_on_github(tree, branch))
+
+
+def merged_on_github(tree: Path, branch: str) -> bool:
+    """The pull request from this worktree's own branch is merged into the default branch, and it held
+    every commit here. No `gh` or no answer counts as not merged: the worktree is kept."""
+    gh = shutil.which('gh', path=run_env()['PATH'])
+    if not gh:
+        return False
+    try:
+        out = subprocess.run([gh, 'pr', 'view', 'loop/' + tree.name, '--json', 'state,number,baseRefName,headRefOid'],
+                             cwd=str(tree), env=run_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                             timeout=30)
+        pr = json.loads(out.stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return False
+    if pr.get('state') != 'MERGED' or pr.get('baseRefName') != branch or not pr.get('headRefOid'):
+        return False
+    if dashboard.git(tree, 'rev-parse', 'HEAD') == pr['headRefOid']:
+        return True
+    # Commits may have been added to the pull request elsewhere; its ref outlives a deleted branch.
+    return dashboard.git(tree, 'fetch', 'origin', 'refs/pull/%d/head' % pr['number']) is not None \
+        and dashboard.git(tree, 'merge-base', '--is-ancestor', 'HEAD', pr['headRefOid']) is not None
 
 
 # --- state, one folder per project ---------------------------------------------
@@ -472,7 +495,6 @@ class Loop:
                    'started': time.strftime('%Y-%m-%dT%H:%M:%S%z'), 'summary': '', 'questions': [], 'prs': [],
                    'denied': [], 'usage': {}, 'worktree': None, 'reason': None}
         # Work the last loop could not land: go on there, or a new tree would do the old Next again.
-        # lean: a squash merge made by hand is not seen as landed; remove that worktree to start fresh.
         self.tree: Path | None = Path(kept) if kept and (Path(kept) / '.git').exists() else None
         self.st['worktree'] = kept if self.tree else None
 

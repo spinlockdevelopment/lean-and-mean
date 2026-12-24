@@ -44,7 +44,7 @@ CLAUDE.md). AGENTS.md is the handoff of a session loop: Goal with a check,
 short Next and Rules; side files hold person checks and later work.
 `/endsession` closes a session and ships when the Goal is met. The full
 review runs at session start when the hook says it is due.
-v6.10.0, packaged for Codex with a portable manifest and repo marketplace.
+v6.10.1, packaged for Codex with a portable manifest and repo marketplace.
 - POSIX sh (one hook), Markdown skills, JSON manifests, one TSX function-hooks module and one stdio MCP server (Claude only). Python stdlib tests for the hook; `claude plugin test` for the module.
 - Version bump in the portable manifest and three legacy manifests together. Breaking behavior → major.
 - Hook stays POSIX sh, under 35 lines, zero output in the common case.
@@ -142,7 +142,7 @@ Check: no dashboard P1 item in `AGENTS-BACKLOG.md`; `python3 -m unittest discove
 - Have each subagent return its machine facts for the parent to write when upgrading many projects; scoped subagents drop them.
 
 ## Next
-6.10.0 is on main: focus marks, live loop and session views, run cost. Work on the Goal, starting with the top dashboard P1 item in `AGENTS-BACKLOG.md`.
+6.10.1 is on main: focus marks, live loop and session views, run cost. Work on the Goal, starting with the top dashboard P1 item in `AGENTS-BACKLOG.md`.
 
 ## Notes & Pointers
 - [AGENTS-VERIFY.md](AGENTS-VERIFY.md) — checks only a person can make

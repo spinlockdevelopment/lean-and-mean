@@ -62,8 +62,8 @@ Remote tools `loop_start`, `loop_status` and `loop_stop` take a project name and
 nothing else; the page also starts and stops a loop that is on. A loop starts `claude -p` in a new worktree from origin's
 default branch, does `## Next` or the top P1 backlog item, resumes that session
 with `/lean-and-mean:endsession auto`, then starts the next run. Work that did
-not land keeps its worktree, and the next run or start goes on there; removing
-that worktree makes the next start fresh. It stops on a
+not land keeps its worktree, and the next run or start goes on there; once its
+pull request is merged, also by hand (asked through `gh`), the next start is fresh. It stops on a
 question, a failed check or run, `Not done:`, no work, a run without a commit,
 10 runs or 8 hours, or 90% of any plan window. `loop_status` gives the reason,
 what the running step does now, and time, tokens and list price for the last

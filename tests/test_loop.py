@@ -76,6 +76,7 @@ class Case(unittest.TestCase):
         fake.parent.mkdir(parents=True)
         fake.write_text(FAKE)
         fake.chmod(0o755)
+        self.gh(None)
         (self.home / '.gitconfig').write_text('[user]\nname = T\nemail = t@example.com\n[init]\ndefaultBranch = main\n')
         env = {'HOME': str(self.home), 'PATH': os.environ['PATH'], 'ANTHROPIC_API_KEY': 'sk-secret',
                'ANTHROPIC_BASE_URL': 'https://proxy.example', 'CLAUDECODE': '1', 'CLAUDE_CODE_OAUTH_TOKEN': 'x'}
@@ -93,6 +94,12 @@ class Case(unittest.TestCase):
         subprocess.run(['git', 'init', '-q', '--bare', str(origin)], check=True)
         subprocess.run(['git', 'clone', '-q', str(origin), str(self.proj)], check=True, capture_output=True)
         self.write(AGENTS)
+
+    def gh(self, pr):
+        """What `gh pr view` answers; None: no pull request. Never the real gh."""
+        f = self.home / '.local/bin/gh'
+        f.write_text("#!/bin/sh\n" + ("echo '%s'\n" % json.dumps(pr) if pr else 'exit 1\n'))
+        f.chmod(0o755)
 
     def git(self, *a):
         return subprocess.run(['git', '-C', str(self.proj), *a], check=True, capture_output=True, text=True).stdout.strip()
@@ -158,6 +165,39 @@ class Runs(Case):
         st = self.go({}, caps=(1, 1.0))
         self.assertEqual((st['reason'], st['worktree']), ('run cap reached', None))
         self.assertFalse(Path(kept).exists())
+
+    def test_pull_request_squash_merged_by_hand(self):
+        kept = self.go({'keep': True, 'next': 'Not done: merge it'})['worktree']
+        at = lambda *a: subprocess.run(['git', '-C', kept, *a], check=True, capture_output=True, text=True).stdout.strip()
+        # The user adds a commit to the pull request elsewhere, squash-merges it, and main gets a new Next.
+        run_head = at('rev-parse', 'HEAD')
+        at('commit', '-q', '--allow-empty', '-m', 'fix the conflict')
+        head = at('rev-parse', 'HEAD')
+        at('push', '-q', 'origin', 'HEAD:refs/pull/9/head')
+        at('reset', '-q', '--hard', run_head)
+        (self.proj / '0.txt').write_text('x')
+        self.write(AGENTS + 'Go on.\n')
+        pr = {'state': 'OPEN', 'number': 9, 'baseRefName': 'main', 'headRefOid': head}
+
+        def stays(**kw):
+            self.gh(dict(pr, **kw))
+            st = self.go({}, caps=(1, 1.0))
+            self.assertEqual((st['reason'], st['worktree'], st['runs']), ('Not done: merge it', kept, 0), kw)
+        stays()  # still open
+        stays(state='CLOSED')
+        stays(state='MERGED', baseRefName='other')
+        (Path(kept) / 'left.txt').write_text('x')  # merged, but work is left here
+        stays(state='MERGED')
+        (Path(kept) / 'left.txt').unlink()
+        at('commit', '-q', '--allow-empty', '-m', 'not in the pull request')
+        stays(state='MERGED')
+        at('reset', '-q', '--hard', run_head)
+        self.gh(dict(pr, state='MERGED'))
+        st = self.go({}, caps=(1, 1.0))
+        self.assertEqual((st['reason'], st['worktree'], st['runs']), ('run cap reached', None, 1))
+        self.assertFalse(Path(kept).exists())
+        self.assertNotEqual(self.calls()[-1]['cwd'], kept)
+        self.assertEqual([r['landed'] for r in st['last_runs']], [True, True])
 
     def write_next(self):
         """The user's merge, then a new handoff on main."""
