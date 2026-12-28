@@ -148,6 +148,21 @@ class SessionStart(unittest.TestCase):
             self.assertIn('over the 2000 cap', output)
             self.assertNotIn('triage', output)
 
+    def test_6_10_project_gets_the_pass_except_in_a_project_thread(self):
+        # 6.10 block: the Loop paragraph ends at `git log`, with no project-thread lines.
+        old = self.block[:self.block.index('In a claude.ai Project thread')]
+        path = self.project / 'AGENTS.md'
+        path.write_text(old + '\n## Next\nNot done: merge\n')
+        (self.project / 'CLAUDE.md').write_text('@AGENTS.md\n')
+        (self.project / 'AGENTS-BACKLOG.md').write_text('- P2 — item\n' * 16)
+        (self.home / '.claude/statusline.sh').unlink()
+        notes = self.run_hook('claude').splitlines()
+        self.assertIn('Operating Mode block is out of date', notes[0])
+        self.assertEqual(len(notes), 4)
+        for note in notes:
+            self.assertTrue(note.endswith('Skip this in a claude.ai Project thread (you have mcp__hearthbot__ tools).'), note)
+        self.assertNotIn('Project thread', self.run_hook('codex'))
+
     def test_triage_nudge(self):
         (self.project / 'AGENTS.md').write_text(self.block)
         (self.project / 'CLAUDE.md').write_text('@AGENTS.md\n')

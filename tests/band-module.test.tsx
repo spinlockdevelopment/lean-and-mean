@@ -391,3 +391,49 @@ test('a running main-loop turn shows BUSY in the bar, pane and band; subagent tu
   expect(await pane.find({ type: 'Text', text: 'busy' })).toBeUndefined()
   await pane.unmount()
 })
+
+// A claude.ai Project thread is known by its tools or by a relayed prompt; each must be enough alone.
+for (const signal of ['tools', 'relay'] as const) {
+  test(`project thread (${signal}): no auto-end, no cold-cache question, no /endsession, no button`, async ($, on) => {
+    world(on, ['desktop'])
+    const clock = mock.clock(on)
+    const runs: string[] = []
+    const asked: string[] = []
+    on('command.run', async (_$, e) => {
+      runs.push(e.command)
+      return { text: 'ran' }
+    })
+    on('tool.call', { tool: 'AskUserQuestion' }, async () => {
+      asked.push('cold')
+      return { deny: 'no' }
+    })
+    on('tool.list', async () => ({ value: signal === 'tools' ? [{ name: 'mcp__hearthbot__post_message', description: '', mcp: true }] : [] }) as never)
+    await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true } as never)
+    await $.prompt.submit({ text: 'do a thing', wait: false, origin: { kind: signal === 'relay' ? 'projects-relay' : 'sdk' } } as never)
+    await $.turn.complete({
+      answer: 'Done.', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer',
+      usage: { input_tokens: 1, output_tokens: 1 },
+    } as never)
+    await clock.advance(120 * 60_000)
+    expect(runs).toEqual([])
+    const r = await $.prompt.submit({ text: 'reply two hours later', wait: false, origin: { kind: 'sdk' } } as never)
+    expect(r.text).toBe('reply two hours later')
+    expect(asked).toEqual([])
+    const typed = await $.command.run({ command: 'lean-and-mean:endsession' } as never)
+    expect(typed.text).toMatch(/off here/)
+    expect(runs).toEqual([])
+    const pane = await $.ui.mount({ plugin: 'lean-and-mean', surface: 'desktop', ...PANE })
+    expect(await pane.find({ type: 'Text', text: 'Context' })).toBeDefined()
+    expect(await pane.find({ key: 'end' })).toBeUndefined()
+    await pane.unmount()
+  })
+}
+
+test('ordinary session: a typed /endsession still runs', async ($, on) => {
+  world(on)
+  mock.clock(on)
+  on('tool.list', async () => ({ value: [{ name: 'Bash', description: '', mcp: false }] }) as never)
+  on('command.run', async () => ({ text: 'ran' }))
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true } as never)
+  expect((await $.command.run({ command: 'lean-and-mean:endsession' } as never)).text).toBe('ran')
+})
