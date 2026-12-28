@@ -34,3 +34,7 @@ Rules up to date and commit this file with the work, so a session that ends
 without `/endsession` loses nothing. `/endsession` closes the session
 (final Rules and Next, commit, push) and ships per `## Done` when the Goal
 is met. History is `git log`.
+In a claude.ai Project thread (you have `mcp__hearthbot__` tools) the thread
+and its coordinator are the handoff: leave Goal and Next alone, no
+checkpoint, no `/endsession`. Rules hold repo facts only; the backlog takes
+work nobody started, verify the checks still open when the thread ends.

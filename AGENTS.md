@@ -36,6 +36,10 @@ Rules up to date and commit this file with the work, so a session that ends
 without `/endsession` loses nothing. `/endsession` closes the session
 (final Rules and Next, commit, push) and ships per `## Done` when the Goal
 is met. History is `git log`.
+In a claude.ai Project thread (you have `mcp__hearthbot__` tools) the thread
+and its coordinator are the handoff: leave Goal and Next alone, no
+checkpoint, no `/endsession`. Rules hold repo facts only; the backlog takes
+work nobody started, verify the checks still open when the thread ends.
 
 ## Project & Stack
 Claude Code and Codex plugin. Puts a concise-prose + YAGNI operating-mode
@@ -44,7 +48,7 @@ CLAUDE.md). AGENTS.md is the handoff of a session loop: Goal with a check,
 short Next and Rules; side files hold person checks and later work.
 `/endsession` closes a session and ships when the Goal is met. The full
 review runs at session start when the hook says it is due.
-v6.10.1, packaged for Codex with a portable manifest and repo marketplace.
+v6.11.0, packaged for Codex with a portable manifest and repo marketplace.
 - POSIX sh (one hook), Markdown skills, JSON manifests, one TSX function-hooks module and one stdio MCP server (Claude only). Python stdlib tests for the hook; `claude plugin test` for the module.
 - Version bump in the portable manifest and three legacy manifests together. Breaking behavior → major.
 - Hook stays POSIX sh, under 35 lines, zero output in the common case.
@@ -65,7 +69,7 @@ SessionStart hook prints the block when AGENTS.md lacks it, or asks for the
 full pass when the block is stale, AGENTS.md is over 2,000 words,
 `/endsession` left the review flag, or (Claude) CLAUDE.md
 is not the `@AGENTS.md` stub, offers to ship when `## Next` opens with `Not done:`, and suggests triage over 5 verify entries or 15 backlog items. Claude only: it suggests installing the extras
-status line (`/lean-and-mean:statusline`) when `~/.claude/statusline.sh` lacks the current breadcrumb. The Session Status Mod is the only code that runs per turn.
+status line (`:statusline`) when `~/.claude/statusline.sh` lacks the current breadcrumb. The Session Status Mod is the only code that runs per turn.
 
 | Path | Purpose |
 |------|---------|
@@ -87,18 +91,18 @@ status line (`/lean-and-mean:statusline`) when `~/.claude/statusline.sh` lacks t
 | `hooks/register.tsx`, `hooks/cache.ts`, `hooks/plan.ts`, `hooks/next.ts`, `types/index.d.ts` | Session Status Mod (Claude only): idle bar, `session` pane, timed `/endsession auto`. Detail in [agents-mods.md](agents-mods.md) |
 | `extras/statusline.sh` | Optional bash+jq status line, installed by `/lean-and-mean:statusline` (plugins can't set `statusLine`); 5h and 7d limits, each when reported; no cache timer, the band has it |
 | `tests/cache.test.ts`, `tests/band-module.test.tsx` | Session Status Mod tests |
-| `tests/test_cleanup.py` | Cleanup scanner on a scratch repo with a bare origin |
-| `tests/test_dashboard.py` | Dashboard: one fixture per layout, nesting, worktree rows, HTML escaping, parity with the hook |
-| `tests/test_dashboard_service.py` | Side-file edits, HTTP refusals, MCP stdio and remote auth, run once, install (dry run) |
+| `tests/test_cleanup.py` | Cleanup scanner on a scratch repo |
+| `tests/test_dashboard.py` | Dashboard layouts, nesting, worktrees, escaping, parity with the hook |
+| `tests/test_dashboard_service.py` | Side-file edits, HTTP refusals, MCP auth, install (dry run) |
 | `tests/test_insight.py` | Live step, run cost, history, session cache state |
-| `tests/test_loop.py` | Agent loop with a fake `claude`: stop reasons, plan-only guards, trust boundary |
-| `tests/test_share.py` | Share PIN gate against a local origin, CLI start/list/stop |
-| `tests/test_statusline.py` | Status line rate-limit segments: both windows, one window |
+| `tests/test_loop.py` | Agent loop with a fake `claude` |
+| `tests/test_share.py` | Share PIN gate and CLI |
+| `tests/test_statusline.py` | Status line rate-limit segments |
 | `tests/test_session_start.py`, `tests/fixtures/block-5.24.0.md` | Hook tests, both hosts, old layouts; fake HOME |
 | `agents/explainer.md` | Local explainer-page subagent: writes `.pages/<slug>.html` as a kit shell + Markdown; holds the component cheat sheet; `STYLE?` round trip |
 | `docs/explainer/v1/kit.js`, `kit.css` | Explainer kit, served from Pages: renders the `<xmp>` Markdown body, components, themes; loads marked, highlight.js (cdnjs), mermaid (jsDelivr) |
-| `docs/explainer/index.html` | Kit showcase and visual test, written in the kit's own syntax; every component once |
-| `tests/test_explainer_kit.py` | Kit parser tests through `node` (style, frontmatter, items, grid, tree, path chips) |
+| `docs/explainer/index.html` | Kit showcase and visual test |
+| `tests/test_explainer_kit.py` | Kit parser tests through `node` |
 | `hooks/hooks.json` | Claude hook and TSX Session Status Mod |
 | `hooks/codex.json`, `plugin.json`, `.agents/plugins/marketplace.json` | Codex-only SessionStart hook, portable manifest, repo marketplace |
 | `docs/index.html` | GitHub Pages overview; GitHub link in top bar, raw SKILL.md links, inline links into `guide.html` |

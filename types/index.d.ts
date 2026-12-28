@@ -23,6 +23,7 @@ declare module 'claude-code' {
       endCommand: string
       armed: boolean
       inTurn: string | null
+      inProject: boolean
       now: Millis
       tasks: Task[]
       place: Place | null

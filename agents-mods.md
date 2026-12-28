@@ -8,6 +8,7 @@ Detail for the Session Status Mod (code name session band) and rules for writing
 - Context is scaled to the 400k autocompact (`COMPACT_AT`): green under 80%, then red; the status line `ctx` matches. The Context bar is solid for growth since the last prompt; the Weekly bar is solid for growth today (day baseline in `$.store`) with a `resets in` caption.
 - `cacheAt` is kept per session in `$.store`, so a restart keeps the timer.
 - At 5m of cache left it runs `/endsession auto`. On the next prompt after the cache is cold it asks Rehydrate / Clear first / Cancel; a dismiss counts as Cancel.
+- In a claude.ai Project thread (`mcp__hearthbot__` tools, or a `projects-relay` prompt) auto-end, the cold-cache question, the End session button and `/endsession` are off. Neither signal is documented: recheck them when a thread gets an auto-end again.
 - `userConfig.sessionBand` turns it off.
 
 ## Writing mods

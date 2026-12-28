@@ -62,6 +62,10 @@ Check: `npm test -- export`</code></pre>
   <li><b>No Goal?</b> The session is complete when what you asked in it is finished.</li>
 </ul>
 
+<h3 id="projects">In a claude.ai Project</h3>
+<p>A Project has a coordinator that starts threads and keeps the project's memory, so the handoff between sessions is already covered. In a project thread the assistant leaves <code>## Goal</code> and <code>## Next</code> alone and makes no checkpoint. The mod runs no auto end, asks no cold-cache question and turns <code>/endsession</code> away. The coding rules, Commands and Rules still apply. <code>AGENTS-BACKLOG.md</code> takes work nobody has started, and <code>AGENTS-VERIFY.md</code> takes the checks still open when a thread ends. A thread is recognized by its project tools, so there is nothing to set.</p>
+<p>The upgrade pass does not run in a project thread either. Open one ordinary session in the project after a plugin update to bring its <code>AGENTS.md</code> up to date.</p>
+
 <h2 id="endsession">/endsession</h2>
 <p>The last message of a session. It turns this session's mistakes and failed approaches into Rules, rewrites <code>## Next</code>, adds checks only a person can make to <code>AGENTS-VERIFY.md</code>, fixes the layout table and Commands lines a session added, moved or removed, flags a full review only when a one-line fix can't cover the change, then commits and pushes, opening a PR when the branch is a feature branch or the default branch is protected. It never force-pushes. Then it prints a short summary of what was done, what was updated and what comes next, with a "For you" part listing new checks and open questions. Then it stops.</p>
 <p>The block also has the assistant checkpoint before each commit it makes: it brings <code>## Next</code> and the Rules up to date and commits <code>AGENTS.md</code> with the work. A session that ends without <code>/endsession</code> then loses nothing, and the closing commit is often <code>AGENTS.md</code> alone.</p>
@@ -204,7 +208,7 @@ Check: `npm test -- export`</code></pre>
   <figcaption>Five minutes before the cache goes cold, the mod runs <code>/endsession</code> itself. Rules and Next are saved while the context is still cheap to read.</figcaption>
 </figure>
 <ul>
-  <li><b>Auto end.</b> At 55 minutes, the mod runs <code>/lean-and-mean:endsession auto</code>. It commits and pushes; <code>auto</code> merges a PR that has no issues and deploys to staging or lower, never to production. It fires only if no turn is running and you sent a real prompt since the last <code>/endsession</code>. Any <code>/endsession</code>, typed, button or auto, disarms it until your next real prompt.</li>
+  <li><b>Auto end.</b> At 55 minutes, the mod runs <code>/lean-and-mean:endsession auto</code>. It commits and pushes; <code>auto</code> merges a PR that has no issues and deploys to staging or lower, never to production. It fires only if no turn is running and you sent a real prompt since the last <code>/endsession</code>. Any <code>/endsession</code>, typed, button or auto, disarms it until your next real prompt. It never runs in a <a href="#projects">claude.ai Project thread</a>.</li>
   <li><b>Cache Idle.</b> The top line of the mod shows the time since the last reply as a bar and minutes, such as <code>Cache Idle █████░░░░░░░ 21m</code>, in the terminal; the desktop pane draws the same bar as a graphic. The minutes count up and the bar fills as the cache ages; at 60 minutes it reads <i>cold</i>. The time survives a restart or resume of the session; a session with no reply since the plugin loaded shows <i>waiting for a reply</i>. It is green under 30 minutes, yellow under 45, orange under 50, and red after that. While Claude is working on a turn, the bar is full and blue with <b>BUSY</b> in the middle, and the timer does not run; it starts again from 0 when the reply ends.</li>
 </ul>
 

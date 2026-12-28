@@ -27,6 +27,9 @@ const unverified = atom({ plugin: 'lean-and-mean', key: 'unverified' } as const,
 // Two-tone bars: context fill at the last real prompt, weekly limit at the day's first reading.
 const contextBase = atom({ plugin: 'lean-and-mean', key: 'contextBase' } as const, null as number | null)
 const weekBase = atom({ plugin: 'lean-and-mean', key: 'weekBase' } as const, null as DayBase | null)
+// true once this session is known to be a claude.ai Project thread: its coordinator holds the handoff, so
+// no auto-end, no cold-cache question (it drops a reply nobody is there to re-send) and no /endsession.
+const inProject = atom({ plugin: 'lean-and-mean', key: 'inProject' } as const, false)
 const PLAN_TOOL = 'mcp__ccd_turn__update_plan'
 const WRAP_TOOL = 'mcp__ccd_turn__wrap_up'
 
@@ -45,6 +48,14 @@ async function storedCacheAt($: Engine) {
 }
 
 const isEnd = (name: string) => /(^|:)endsession$/.test(name)
+// Undocumented signals: only a project thread has the hearthbot tools, and only one gets a projects-relay prompt.
+// The tools connect after session.start, so ask again at each use until true.
+async function projectThread($: Engine, origin?: string) {
+  if (await read($, inProject)) return true
+  const found = origin === 'projects-relay' || (await $.tool.list().catch(() => [])).some(t => t.name.startsWith('mcp__hearthbot__'))
+  if (found) await update($, inProject, () => true)
+  return found
+}
 // Desktop only: the countdown and End session sit in this pane (the app's side rail) instead of above the prompt.
 const PANE = { id: 'session', title: 'Session' }
 
@@ -109,6 +120,7 @@ export const register: Register = (on, options) => {
       await update($, now, () => t)
       if ((await read($, inTurn)) !== null || !(await read($, armed)) || !autoEndDue(await read($, cacheAt), t)) return
       await update($, armed, () => false)
+      if (await projectThread($)) return
       $.ui.toast('Prompt cache expires in 5m: running /endsession')
       // Queued until the session is idle; not awaited so the timer isn't held for the whole wrap-up.
       $.command.run({ command: await read($, endCommand), args: 'auto' }).catch(() => $.ui.toast('Auto /endsession failed: run it by hand'))
@@ -158,14 +170,17 @@ export const register: Register = (on, options) => {
   })
 
   on('command.run', async ($, e, next) => {
-    if (isEnd(e.command)) await update($, armed, () => false)
+    if (!isEnd(e.command)) return next(e)
+    await update($, armed, () => false)
+    if (await projectThread($)) return { text: 'This is a project thread: /endsession is off here. The thread and its coordinator hold the handoff.' }
     return next(e)
   })
 
   on('prompt.submit', async ($, e, next) => {
     if (e.origin.kind === 'plugin' || e.text.trimStart().startsWith('/')) return next(e)
+    const project = await projectThread($, e.origin.kind)
     const at = await read($, cacheAt)
-    if (e.turnId === undefined && (await read($, inTurn)) === null && at !== null && cacheCold(at, await $.clock.now())) {
+    if (!project && e.turnId === undefined && (await read($, inTurn)) === null && at !== null && cacheCold(at, await $.clock.now())) {
       // armed false = an endsession (auto, button or typed) ran after the last real prompt.
       const ended = !(await read($, armed))
       const command = await read($, endCommand)
@@ -259,7 +274,7 @@ export const register: Register = (on, options) => {
             <Text key="left" color={cache.color} weight="bold">{` ${cache.minutes}  `}</Text>
           </Box>
         )}
-        <Button key="end" label="end session" variant="secondary" onPress={() => endSession($)} />
+        {!(await read($, inProject)) && <Button key="end" label="end session" variant="secondary" onPress={() => endSession($)} />}
       </Box>
     )
   })
@@ -351,9 +366,11 @@ export const register: Register = (on, options) => {
             ))}
           </Box>
         )}
-        <Button key="end" variant="primary" onPress={() => endSession($)}>
-          ⏻ End Session
-        </Button>
+        {!(await read($, inProject)) && (
+          <Button key="end" variant="primary" onPress={() => endSession($)}>
+            ⏻ End Session
+          </Button>
+        )}
       </Box>
     )
   })

@@ -11,6 +11,11 @@ license: MIT
 
 # End session — final message
 
+In a claude.ai Project thread (you have `mcp__hearthbot__` tools) do none of
+this, in any mode: write, commit, push and merge nothing, and delete no
+memory. Say in one line that the thread and its coordinator hold the handoff,
+then stop.
+
 Do the pass, print the summary, stop. No offers, no "next I could", no new
 work. Anything in `$ARGUMENTS` that is a task goes to `AGENTS-BACKLOG.md`, not
 done now, except two tokens:
