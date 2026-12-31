@@ -124,7 +124,7 @@ def call(name: str, args: dict, path: Path | None = None):
         return summary(dashboard.scan(roots))
     path = path or project_dir(args.get('project'))
     if name == 'agents':
-        row = dashboard.project(path, path.parent, dashboard.BLOCK_FILE.read_text())
+        row = dashboard.project(path, path.parent, dashboard.block_text())
         return {'project': str(path), 'goal': row['goal'], 'check': row['check'], 'next': row['next']}
     if name == 'items':
         return items(path)

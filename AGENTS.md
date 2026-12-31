@@ -26,20 +26,17 @@ security gets a runnable check.
 
 Loop: this file is the handoff between sessions. `## Goal` says what done
 means and the command that proves it; `## Next` is where the next session
-starts. Work that will outlast this session gets a Goal: write it from the
-user's request, with its check, and tell them. Rules are binding in their
-area. A correction or failed approach that would recur becomes one Rule
-line. A check only a person can make goes to `AGENTS-VERIFY.md`, later work
-to `AGENTS-BACKLOG.md`; neither file is loaded, so read them only when the
-task needs them. Before each commit, checkpoint: bring `## Next` and the
-Rules up to date and commit this file with the work, so a session that ends
-without `/endsession` loses nothing. `/endsession` closes the session
-(final Rules and Next, commit, push) and ships per `## Done` when the Goal
-is met. History is `git log`.
-In a claude.ai Project thread (you have `mcp__hearthbot__` tools) the thread
-and its coordinator are the handoff: leave Goal and Next alone, no
-checkpoint, no `/endsession`. Rules hold repo facts only; the backlog takes
-work nobody started, verify the checks still open when the thread ends.
+starts. Work that will outlast this session gets a Goal from the user's
+request, with its check; tell them. Rules are binding in their area; a
+correction or failed approach that recurs becomes a Rule. A
+check only a person can make goes to `AGENTS-VERIFY.md`, later work to
+`AGENTS-BACKLOG.md`; read them only when needed. Checkpoint in each commit:
+this file, with `## Next` and the Rules current. `/endsession` closes the
+session and ships per `## Done` when the Goal is met. History is `git log`.
+In a claude.ai Project thread (`mcp__hearthbot__` tools) the coordinator
+holds the handoff: leave Goal and Next alone, no checkpoint, no
+`/endsession`. Rules hold repo facts only; backlog takes unstarted work,
+verify the checks left open.
 
 ## Project & Stack
 Claude Code and Codex plugin. Puts a concise-prose + YAGNI operating-mode
@@ -48,7 +45,7 @@ CLAUDE.md). AGENTS.md is the handoff of a session loop: Goal with a check,
 short Next and Rules; side files hold person checks and later work.
 `/endsession` closes a session and ships when the Goal is met. The full
 review runs at session start when the hook says it is due.
-v6.11.0, packaged for Codex with a portable manifest and repo marketplace.
+v6.12.0, packaged for Codex with a portable manifest and repo marketplace.
 - POSIX sh (one hook), Markdown skills, JSON manifests, one TSX function-hooks module and one stdio MCP server (Claude only). Python stdlib tests for the hook; `claude plugin test` for the module.
 - Version bump in the portable manifest and three legacy manifests together. Breaking behavior → major.
 - Hook stays POSIX sh, under 35 lines, zero output in the common case.

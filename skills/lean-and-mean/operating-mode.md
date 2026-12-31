@@ -24,17 +24,14 @@ security gets a runnable check.
 
 Loop: this file is the handoff between sessions. `## Goal` says what done
 means and the command that proves it; `## Next` is where the next session
-starts. Work that will outlast this session gets a Goal: write it from the
-user's request, with its check, and tell them. Rules are binding in their
-area. A correction or failed approach that would recur becomes one Rule
-line. A check only a person can make goes to `AGENTS-VERIFY.md`, later work
-to `AGENTS-BACKLOG.md`; neither file is loaded, so read them only when the
-task needs them. Before each commit, checkpoint: bring `## Next` and the
-Rules up to date and commit this file with the work, so a session that ends
-without `/endsession` loses nothing. `/endsession` closes the session
-(final Rules and Next, commit, push) and ships per `## Done` when the Goal
-is met. History is `git log`.
-In a claude.ai Project thread (you have `mcp__hearthbot__` tools) the thread
-and its coordinator are the handoff: leave Goal and Next alone, no
-checkpoint, no `/endsession`. Rules hold repo facts only; the backlog takes
-work nobody started, verify the checks still open when the thread ends.
+starts. Work that will outlast this session gets a Goal from the user's
+request, with its check; tell them. Rules are binding in their area; a
+correction or failed approach that recurs becomes a Rule. A
+check only a person can make goes to `AGENTS-VERIFY.md`, later work to
+`AGENTS-BACKLOG.md`; read them only when needed. Checkpoint in each commit:
+this file, with `## Next` and the Rules current. `/endsession` closes the
+session and ships per `## Done` when the Goal is met. History is `git log`.
+In a claude.ai Project thread (`mcp__hearthbot__` tools) the coordinator
+holds the handoff: leave Goal and Next alone, no checkpoint, no
+`/endsession`. Rules hold repo facts only; backlog takes unstarted work,
+verify the checks left open.

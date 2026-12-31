@@ -78,6 +78,12 @@ class Runs(Folder):
         r = insight.record(self.dir, 1)
         self.assertEqual((r['list_price_usd'], r['tokens']['output']), (3.5, 170))
 
+    def test_minutes_of_a_step_with_two_results(self):
+        # The second result times only the turn that a background task woke.
+        self.stream('1-work.jsonl', INIT, WORK, dict(WORK, duration_ms=9000, timestamp='2026-12-24T16:16:00.000Z'))
+        self.stream('1-endsession.jsonl', INIT, END)
+        self.assertEqual(insight.record(self.dir, 1)['minutes'], 16.5)
+
     def test_history_survives_and_lands(self):
         self.stream('1-work.jsonl', INIT, WORK)
         self.stream('1-endsession.jsonl', INIT, END)

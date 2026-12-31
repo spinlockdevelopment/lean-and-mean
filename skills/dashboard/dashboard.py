@@ -253,7 +253,7 @@ def discover(root: Path) -> list[Path]:
 
 
 def scan(roots: list[Path]) -> list[dict]:
-    block = BLOCK_FILE.read_text()
+    block = block_text()
     out, seen = [], set()
     for root in roots:
         for path in discover(root):
@@ -279,14 +279,28 @@ def vkey(v: str) -> tuple:
     return tuple(int(x) for x in re.findall(r'\d+', v)[:3])
 
 
-def newer_plugin() -> str | None:
-    """The installed plugin's version when it is ahead of this copy, else None (also: no registry, e.g. Codex)."""
+def newer_entry() -> dict | None:
     try:
         entries = json.loads(REGISTRY.read_text())['plugins']['lean-and-mean@lean-and-mean']
-        best = max((str(e['version']) for e in entries), key=vkey)
+        best = max(entries, key=lambda e: vkey(str(e['version'])))
     except (OSError, ValueError, KeyError, TypeError):
         return None
-    return best if vkey(best) > vkey(version()) else None
+    return best if vkey(str(best['version'])) > vkey(version()) else None
+
+
+def newer_plugin() -> str | None:
+    """The installed plugin's version when it is ahead of this copy, else None (also: no registry, e.g. Codex)."""
+    entry = newer_entry()
+    return str(entry['version']) if entry else None
+
+
+def block_text() -> str:
+    """The block the hook compares with: the installed plugin's when it is ahead of this copy."""
+    entry = newer_entry()
+    try:
+        return (Path(entry['installPath']) / BLOCK_FILE.relative_to(PLUGIN)).read_text()
+    except (OSError, KeyError, TypeError):
+        return BLOCK_FILE.read_text()
 
 
 def default_roots() -> list[Path]:
