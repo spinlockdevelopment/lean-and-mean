@@ -75,7 +75,7 @@ class Step:
     def __init__(self, path: Path):
         self.id = self.tree = self.model = None
         self.first = self.last = None
-        self.said, self.context, self.usage, self.result = '', None, {}, {}
+        self.said, self.final, self.context, self.usage, self.result = '', '', None, {}, {}
         self.actions: list[dict] = []
         turns, tools = set(), 0
         for e in events(path):
@@ -101,7 +101,7 @@ class Step:
                     'input_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens')) or self.context
                 for b in m.get('content') or []:
                     if b.get('type') == 'text' and b.get('text', '').strip():
-                        self.said = clip(b['text'], 400)
+                        self.said, self.final = clip(b['text'], 400), b['text']
                     elif b.get('type') == 'tool_use':
                         tools += 1
                         self.actions = (self.actions + [{
@@ -156,7 +156,8 @@ def record(folder: Path, n: int) -> dict | None:
     seconds = sum(max((s.result.get('duration_ms') or 0) / 1000, (s.last or 0) - (s.first or 0)) for s in (work, end))
     report = work.result.get('structured_output')
     report = report if isinstance(report, dict) else {}
-    text = '\n'.join(str(s) for s in (report.get('summary'), work.result.get('result'), end.result.get('result')) if s)
+    # Both steps end in a report, so endsession's summary, with its links, is only in its last message.
+    text = '\n'.join(str(s) for s in (report.get('summary'), work.result.get('result'), end.final, end.result.get('result')) if s)
 
     def total(key: str) -> int:
         return sum(row.get(key) or 0 for row in models.values())

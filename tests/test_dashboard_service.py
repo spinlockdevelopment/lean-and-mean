@@ -556,6 +556,18 @@ class RunOnce(unittest.TestCase):
 
 
 class Install(unittest.TestCase):
+    def test_bootstrap_waits_for_the_old_job_to_go(self):
+        codes = [5, 5, 0]
+        fake = lambda cmd, **kw: subprocess.CompletedProcess(cmd, codes.pop(0), '', 'Bootstrap failed: 5')
+        with mock.patch.object(service.subprocess, 'run', fake), mock.patch.object(service.time, 'sleep'), \
+                mock.patch.dict(os.environ):
+            os.environ.pop('LAM_SERVICE_DRY_RUN', None)
+            self.assertTrue(service.bootstrap(Path('/x.plist')))
+            self.assertEqual(codes, [])
+            codes[:] = [5]
+            with mock.patch('sys.stderr'):
+                self.assertFalse(service.bootstrap(Path('/x.plist'), seconds=0))
+
     def test_install_writes_unit_and_copy(self):
         if platform.system() not in ('Darwin', 'Linux'):
             self.skipTest('install is macOS and Linux only')

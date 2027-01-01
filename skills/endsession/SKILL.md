@@ -115,7 +115,9 @@ discard; stay on the branch and give the reason in the summary.
    scratch, under 150 words: where the work stands, the next action, what
    blocks it. Complete → also delete the `## Goal` section: it is met. Never
    write a `Not done:` line here: only step 10 writes it, for complete work
-   it could not ship, and the next session start offers to ship it. Other work that came up →
+   it could not ship, and the next session start offers to ship it. Nothing
+   left to start and no P1 in the backlog → the first line is exactly `No work
+   queued.`; the agent loop stops on it. Other work that came up →
    `AGENTS-BACKLOG.md`, one line each, `- P<1-3> — <item>`, sorted; delete
    backlog items this session finished. A question for the user goes in the
    summary, and in the handoff only when it blocks the next action. Never
