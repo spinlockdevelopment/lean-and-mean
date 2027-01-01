@@ -45,7 +45,7 @@ CLAUDE.md). AGENTS.md is the handoff of a session loop: Goal with a check,
 short Next and Rules; side files hold person checks and later work.
 `/endsession` closes a session and ships when the Goal is met. The full
 review runs at session start when the hook says it is due.
-v6.12.0, packaged for Codex with a portable manifest and repo marketplace.
+v6.13.0, packaged for Codex with a portable manifest and repo marketplace.
 - POSIX sh (one hook), Markdown skills, JSON manifests, one TSX function-hooks module and one stdio MCP server (Claude only). Python stdlib tests for the hook; `claude plugin test` for the module.
 - Version bump in the portable manifest and three legacy manifests together. Breaking behavior → major.
 - Hook stays POSIX sh, under 35 lines, zero output in the common case.

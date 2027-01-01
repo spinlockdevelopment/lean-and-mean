@@ -56,6 +56,10 @@ async function projectThread($: Engine, origin?: string) {
   if (found) await update($, inProject, () => true)
   return found
 }
+// A session started from claude.ai or the phone through Remote Control: its person is elsewhere, so the timer must
+// not commit for them. A desktop or terminal session with Remote Control merely connected keeps its own entrypoint.
+// Undocumented: the engine copies this variable into each transcript line as `entrypoint`.
+const remoteStarted = async ($: Engine) => (await $.env.get('CLAUDE_CODE_ENTRYPOINT').catch(() => undefined)) === 'remote-control'
 // Desktop only: the countdown and End session sit in this pane (the app's side rail) instead of above the prompt.
 const PANE = { id: 'session', title: 'Session' }
 
@@ -119,6 +123,8 @@ export const register: Register = (on, options) => {
       const t = await $.clock.now()
       await update($, now, () => t)
       if ((await read($, inTurn)) !== null || !(await read($, armed)) || !autoEndDue(await read($, cacheAt), t)) return
+      // Before disarming: armed also tells the cold-cache question whether an endsession ran.
+      if (await remoteStarted($)) return
       await update($, armed, () => false)
       if (await projectThread($)) return
       $.ui.toast('Prompt cache expires in 5m: running /endsession')

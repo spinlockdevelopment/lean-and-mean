@@ -429,6 +429,36 @@ for (const signal of ['tools', 'relay'] as const) {
   })
 }
 
+// Only a session Remote Control started is spared the timer; the button and /endsession stay.
+for (const [entrypoint, ends] of [['remote-control', 0], ['claude-desktop', 1]] as const) {
+  test(`entrypoint ${entrypoint}: ${ends ? 'auto-end runs' : 'no auto-end, /endsession stays'}`, async ($, on) => {
+    world(on, ['desktop'])
+    const clock = mock.clock(on)
+    const runs: string[] = []
+    const asked: string[] = []
+    on('command.run', async (_$, e) => {
+      runs.push(e.args ?? '')
+      return { text: 'ran' }
+    })
+    on('tool.call', { tool: 'AskUserQuestion' }, async (_$, e) => {
+      asked.push(JSON.stringify(e))
+      return { deny: 'no' }
+    })
+    on('env.get', async (_$, e) => ({ value: e.name === 'CLAUDE_CODE_ENTRYPOINT' ? entrypoint : undefined }) as never)
+    await warm($, 'desktop')
+    await clock.advance(120 * 60_000)
+    expect(runs).toEqual(ends ? ['auto'] : [])
+    const pane = await $.ui.mount({ plugin: 'lean-and-mean', surface: 'desktop', ...PANE })
+    expect(await pane.find({ key: 'end' })).toBeDefined()
+    await pane.unmount()
+    // The cold-cache question must not claim an endsession that never ran.
+    await $.prompt.submit({ text: 'two hours later', wait: false, origin: { kind: 'composer' } } as never)
+    expect(asked[0]).toContain(ends ? 'already wrapped up' : 'has not run')
+    await $.command.run({ command: 'lean-and-mean:endsession', args: 'typed' } as never)
+    expect(runs).toContain('typed')
+  })
+}
+
 test('ordinary session: a typed /endsession still runs', async ($, on) => {
   world(on)
   mock.clock(on)
