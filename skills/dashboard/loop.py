@@ -118,9 +118,9 @@ def launch(prompt: str, session: str, resume: bool, cwd: Path, out, err, lock: i
            '--strict-mcp-config',  # no connectors: an unattended run gets no mail, no browser, no loop_start
            # The Session Status Mod's timer would run a second endsession.
            '--settings', json.dumps({'pluginConfigs': {'lean-and-mean@lean-and-mean': {
-               'options': {'sessionBand': False}}}})]
-    if not resume:
-        cmd += ['--json-schema', json.dumps(REPORT)]
+               'options': {'sessionBand': False}}}}),
+           # On both steps: the format is a tool, and another tool list misses the work step's prompt cache.
+           '--json-schema', json.dumps(REPORT)]
     return subprocess.Popen(cmd, cwd=str(cwd), env=run_env(), stdin=subprocess.DEVNULL, stdout=out, stderr=err,
                             start_new_session=True, pass_fds=(lock,))
 
@@ -131,6 +131,8 @@ class Outcome:
     def __init__(self):
         self.code: int | None = None
         self.cut: str | None = None
+        self.closing = False
+        self.said = ''  # the last message written as text
         self.result: dict = {}
         self.usage: dict[str, float] = {}
 
@@ -151,6 +153,11 @@ class Outcome:
                 return 'overage'
             if any(v >= USAGE_CAP for v in self.usage.values()):
                 return 'usage'
+        elif kind == 'assistant' and not e.get('parent_tool_use_id'):
+            parts = (e.get('message') or {}).get('content')
+            said = [str(c.get('text') or '') for c in parts if isinstance(c, dict) and c.get('type') == 'text'] \
+                if isinstance(parts, list) else []
+            self.said = '\n'.join(said).strip() or self.said
         elif kind == 'result':
             self.result = e
         return None
@@ -162,6 +169,8 @@ class Outcome:
 
     @property
     def text(self) -> str:
+        if self.closing and self.said:  # endsession's summary; its report only restates it in a line
+            return self.said
         return str(self.report.get('summary') or self.result.get('result') or '')
 
     @property
@@ -188,6 +197,7 @@ def follow(proc: subprocess.Popen, path: Path, until: float, stop=None, closing:
     """Read the run's stream until it exits. SIGINT ends its turn and keeps the session resumable.
     `closing`: an endsession step, which the usage cap and loop_stop leave to finish."""
     o, buf, sent = Outcome(), b'', 0.0
+    o.closing = closing
     with open(path, 'rb') as f:
         while True:
             code = proc.poll()
@@ -232,6 +242,9 @@ def kill_group(proc: subprocess.Popen, sig: int) -> None:
 
 # --- decisions ---------------------------------------------------------------
 
+NO_WORK = 'No work queued.'  # endsession writes this line; any other wording costs a run that finds nothing
+
+
 def next_problem(tree: Path) -> str | None:
     """Why no run should start from this handoff, or None."""
     text = dashboard.read(tree / 'AGENTS.md')
@@ -240,7 +253,7 @@ def next_problem(tree: Path) -> str | None:
     lines = [l.strip() for l in dashboard.section(text, 'Next') or [] if l.strip()]
     if dashboard.not_done(text) or any(l.startswith('Unpushed:') for l in lines[:1]):
         return next(l for l in lines if l.startswith(('Not done:', 'Unpushed:')))
-    if not lines and not any(b['p'] == 1 for b in dashboard.backlog(dashboard.read(tree / 'AGENTS-BACKLOG.md'))):
+    if (not lines or lines[0].startswith(NO_WORK)) and not any(b['p'] == 1 for b in dashboard.backlog(dashboard.read(tree / 'AGENTS-BACKLOG.md'))):
         return 'no work left'
     return None
 
@@ -518,7 +531,8 @@ class Loop:
                     kill_group(proc, signal.SIGTERM)
         text = o.text + '\n' + str(o.result.get('result') or '')
         self.save(summary=o.text or self.st['summary'], usage=dict(self.st['usage'], **o.usage),
-                  questions=self.st['questions'] + [str(q) for q in o.report.get('questions') or []],
+                  # The closing step's report repeats the work step's questions.
+                  questions=self.st['questions'] + [str(q) for q in ([] if closing else o.report.get('questions') or [])],
                   prs=list(dict.fromkeys(self.st['prs'] + insight.PR_LINK.findall(text))),
                   denied=self.st['denied'] + o.denied)
         return o

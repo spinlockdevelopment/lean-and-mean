@@ -38,7 +38,7 @@ say = lambda **e: print(json.dumps(dict(e, session_id=sid)), flush=True)
 def git(*a): subprocess.run(['git', *a], check=True, capture_output=True)
 def result(**kw):
     cost = {'m': {'outputTokens': 20 if end else 10, 'costUSD': 2 if end else 1}}  # endsession's totals include the work step
-    say(type='result', duration_ms=60000, total_cost_usd=cost['m']['costUSD'], modelUsage=cost, **dict({'is_error': False, 'result': 'closed https://github.com/o/r/pull/%%d' %% (n + 1), 'permission_denials': run.get('denied', [])}, **kw))
+    say(type='result', duration_ms=60000, total_cost_usd=cost['m']['costUSD'], modelUsage=cost, **dict({'is_error': False, 'result': json.dumps(kw.get('structured_output')), 'permission_denials': run.get('denied', [])}, **kw))
 def cut(*_):
     result(is_error=True, result='')
     sys.exit(0)
@@ -48,13 +48,14 @@ if run.get('key'): time.sleep(20)
 if run.get('usage', 0.3) is not None:
     say(type='rate_limit_event', rate_limit_info={'isUsingOverage': run.get('overage', False), 'unifiedWindows': {'seven_day': {'utilization': run.get('usage', 0.3)}}})
 if end:
+    say(type='assistant', message={'content': [{'type': 'text', 'text': 'Session closed. https://github.com/o/r/pull/%%d' %% (n + 1)}]})
     if 'next' in run:
         s = open('AGENTS.md').read()
         open('AGENTS.md', 'w').write(s[:s.index('## Next')] + '## Next\n' + run['next'] + '\n')
         git('commit', '-qam', 'next')
     if not run.get('keep'):
         git('push', '-q', 'origin', 'HEAD:main')
-    result()
+    result(structured_output=dict({'status': 'done', 'tests': 'pass', 'summary': 'short'}, **run.get('report', {})))
     sys.exit(run.get('end_exit', 0))
 if run.get('commit', True):
     open('%%d.txt' %% n, 'w').write('x')
@@ -149,6 +150,9 @@ class Runs(Case):
             self.assertFalse([a for a in c['argv'] if a == '--bare' or 'dangerously' in a])
             self.assertFalse([k for k in c['env'] if k.startswith(('ANTHROPIC', 'CLAUDE'))])
             self.assertIn('"sessionBand": false', ' '.join(c['argv']))
+        # Same flags after the prompt and session, or the closing step misses the work step's prompt cache.
+        self.assertEqual(work['argv'][4:], end['argv'][4:])
+        self.assertIn('--json-schema', end['argv'])
 
     def test_unlanded_work_goes_on_in_its_worktree(self):
         st = self.go({'keep': True}, {'keep': True}, caps=(2, 1.0))
@@ -249,7 +253,8 @@ class Stops(Case):
 
     def test_question(self):
         st = self.stops('question', {'report': {'status': 'question', 'questions': ['Red or blue?']}})
-        self.assertEqual(st['questions'], ['Red or blue?'])
+        self.assertEqual(st['questions'], ['Red or blue?'])  # once, though the closing report repeats it
+        self.assertEqual(st['summary'], 'Session closed. https://github.com/o/r/pull/1')
         self.assertEqual(len(self.calls()), 2)  # endsession still saved the handoff
 
     def test_failed_check(self):
@@ -278,6 +283,15 @@ class Stops(Case):
 
     def test_no_work_after_a_run(self):
         self.stops('no work left', {'next': ''})
+
+    def test_no_work_line(self):
+        self.assertIn('`%s`' % loop.NO_WORK, ' '.join((ROOT / 'skills/endsession/SKILL.md').read_text().split()))
+        self.stops('no work left', {'next': loop.NO_WORK + ' Month comparison is finished.'})
+        self.assertEqual(len(self.calls()), 2)
+
+    def test_a_p1_item_outranks_the_no_work_line(self):
+        self.write('# P\n\n## Next\n%s\n' % loop.NO_WORK, '- P1 — do this\n')
+        self.stops('run cap', {}, caps=(1, 1.0))
 
     def test_run_without_a_commit(self):
         self.stops('no commit', {'commit': False})

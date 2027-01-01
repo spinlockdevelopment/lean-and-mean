@@ -642,6 +642,17 @@ def wait_free(port: int, seconds: float = 5) -> None:
         time.sleep(0.2)
 
 
+def bootstrap(unit: Path, seconds: float = 10) -> bool:
+    """Load a launchd unit. `bootout` returns before the old job is gone, and until then this fails with error 5."""
+    cmd = ('launchctl', 'bootstrap', 'gui/%d' % os.getuid(), str(unit))
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        if run(*cmd, quiet=True):
+            return True
+        time.sleep(0.5)
+    return run(*cmd)
+
+
 def load_unit(suffix: str, argv: list[str]) -> bool:
     """Write and (re)load one unit; the dashboard is '' and the tunnel TUNNEL."""
     unit = service_file(suffix)
@@ -650,7 +661,7 @@ def load_unit(suffix: str, argv: list[str]) -> bool:
         domain = 'gui/%d' % os.getuid()
         run('launchctl', 'bootout', domain + '/' + LABEL + suffix, quiet=True)
         unit.write_text(unit_text(argv, suffix))
-        return run('launchctl', 'bootstrap', domain, str(unit))
+        return bootstrap(unit)
     unit.write_text(unit_text(argv, suffix))
     return run('systemctl', '--user', 'daemon-reload') and run('systemctl', '--user', 'enable', unit.name) \
         and run('systemctl', '--user', 'restart', unit.name)
@@ -700,7 +711,7 @@ def cmd_install(roots: list[Path], port: int, public_host: str | None = None,
             print('port %d is taken by another process; pick one with --port' % port, file=sys.stderr)
             return 1
         unit.write_text(unit_text(argv))
-        ok = run('launchctl', 'bootstrap', domain, str(unit))
+        ok = bootstrap(unit)
     else:
         unit.write_text(unit_text(argv))
         ok = run('systemctl', '--user', 'daemon-reload') and run('systemctl', '--user', 'enable', unit.name) \
