@@ -134,7 +134,7 @@ class App:
         return self.known[path]
 
     def row(self, path: Path) -> dict:
-        block = dashboard.BLOCK_FILE.read_text()
+        block = dashboard.block_text()
         root = next((r for r in self.roots if path == r or r in path.parents), path)
         return dashboard.project(path, root, block)
 

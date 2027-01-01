@@ -152,7 +152,8 @@ def record(folder: Path, n: int) -> dict | None:
         return None
     work, end = Step(path), Step(folder / ('%d-endsession.jsonl' % n))
     models = spent(work.result, end.result)
-    seconds = sum((s.result.get('duration_ms') or 0) / 1000 or ((s.last or 0) - (s.first or 0)) for s in (work, end))
+    # A step can hold several results (a background task wakes it again), each timing only its own turn.
+    seconds = sum(max((s.result.get('duration_ms') or 0) / 1000, (s.last or 0) - (s.first or 0)) for s in (work, end))
     report = work.result.get('structured_output')
     report = report if isinstance(report, dict) else {}
     text = '\n'.join(str(s) for s in (report.get('summary'), work.result.get('result'), end.result.get('result')) if s)

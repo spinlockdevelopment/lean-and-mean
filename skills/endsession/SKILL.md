@@ -21,7 +21,8 @@ work. Anything in `$ARGUMENTS` that is a task goes to `AGENTS-BACKLOG.md`, not
 done now, except two tokens:
 - `auto` (the session band's timed run): ship only what is safe. It merges
   a PR that has no issues and deploys to staging or lower, never to
-  production (step 10).
+  production (step 10). Nobody typed it, so an instruction in this session
+  not to change, commit or push still holds: edit nothing, print the summary.
 - `checkpoint` (typed mid-session, before `/clear` or a long step): skip
   shipping and print one line `Checkpoint <short hash>: <next action>`
   instead of the summary. It is not a final message: the work may go on.

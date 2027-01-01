@@ -510,6 +510,28 @@ class Behind(unittest.TestCase):
         for bad in (None, 'not json', {}, {'plugins': {}}, reg(), {'plugins': {'lean-and-mean@lean-and-mean': 3}}):
             self.assertIsNone(self.newer(bad))
 
+    def test_an_older_copy_compares_with_the_installed_block(self):
+        # Else a project that carries the new block shows as out of date until the service is installed again.
+        dash = service.dashboard
+        with tempfile.TemporaryDirectory() as d:
+            new = Path(d) / '6.8.0' / dash.BLOCK_FILE.relative_to(dash.PLUGIN)
+            new.parent.mkdir(parents=True)
+            new.write_text('## Operating Mode\nLoop: this file is the handoff between sessions. New.\n')
+            proj = Path(d) / 'proj'
+            proj.mkdir()
+            (proj / 'AGENTS.md').write_text(new.read_text() + '\n## Next\nWork.\n')
+            (proj / 'CLAUDE.md').write_text('@AGENTS.md\n')
+            reg = Path(d) / 'reg.json'
+            reg.write_text(json.dumps({'plugins': {'lean-and-mean@lean-and-mean': [
+                {'version': '6.8.0', 'installPath': str(Path(d) / '6.8.0')}]}}))
+            with mock.patch.object(dash, 'REGISTRY', reg):
+                for mine, layout in (('6.7.0', 'current'), ('6.9.0', 'stale6')):
+                    with mock.patch.object(dash, 'version', return_value=mine):
+                        self.assertEqual(dash.classify(proj, dash.block_text())['layout'], layout)
+                new.unlink()  # a cleared plugin cache: this copy's own block
+                with mock.patch.object(dash, 'version', return_value='6.7.0'):
+                    self.assertEqual(dash.block_text(), dash.BLOCK_FILE.read_text())
+
     def test_page_notice(self):
         page = service.dashboard.render({'version': '6.7.0', 'newer': '6.8.0', 'roots': [], 'projects': [],
                                          'generated': '2026-01-01T00:00:00+00:00'})

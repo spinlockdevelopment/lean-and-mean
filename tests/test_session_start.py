@@ -159,9 +159,19 @@ class SessionStart(unittest.TestCase):
         notes = self.run_hook('claude').splitlines()
         self.assertIn('Operating Mode block is out of date', notes[0])
         self.assertEqual(len(notes), 4)
-        for note in notes:
+        # The thread carries the new block in with its own work, so the notice ends without an ordinary session.
+        self.assertIn('Project thread (you have mcp__hearthbot__ tools) skip that pass', notes[0])
+        path_named = notes[0].split('Operating Mode section with ')[1].split(', word for word')[0]
+        self.assertEqual(Path(path_named).read_text(), self.block)
+        for note in notes[1:]:
             self.assertTrue(note.endswith('Skip this in a claude.ai Project thread (you have mcp__hearthbot__ tools).'), note)
         self.assertNotIn('Project thread', self.run_hook('codex'))
+        path.write_text(path.read_text().replace(old, self.block))
+        self.assertNotIn('full pass', self.run_hook('claude'))
+
+    def test_block_swap_keeps_a_full_file_under_the_cap(self):
+        # The 6.10 block had 359 words. A longer one would push a file at the cap over it, a new notice for the old.
+        self.assertLessEqual(len(self.block.split()), 359)
 
     def test_triage_nudge(self):
         (self.project / 'AGENTS.md').write_text(self.block)

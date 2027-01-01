@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location('dashboard', ROOT / 'skills/dashboard/dashboard.py')
 dashboard = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(dashboard)
+dashboard.REGISTRY = ROOT / 'no-registry.json'  # never this machine's installed plugin
 BLOCK = (ROOT / 'skills/lean-and-mean/operating-mode.md').read_text()
 OLD_BLOCK = (ROOT / 'tests/fixtures/block-5.24.0.md').read_text()
 
